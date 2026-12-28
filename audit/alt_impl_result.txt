@@ -27,6 +27,6 @@ test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plain
 test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
 
 ----------------------------------------------------------------------
-Ran 26 tests in 0.014s
+Ran 26 tests in 0.018s
 
 OK

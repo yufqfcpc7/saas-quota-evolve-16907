@@ -136,14 +136,14 @@ class TestApiKeys(unittest.TestCase):
         issued = svc.issue_api_key(tid, ["docs:read", "docs:write"])
         self.assertEqual(issued.status, 201)
         key = issued.body["api_key"]
-        self.assertTrue(key.startswith("sk_live_"))
+        self.assertTrue(key.startswith("tk_live_"))
         record = svc.api_keys[issued.body["prefix"]]
         self.assertEqual(record["digest"], hashlib.sha256(key.encode()).hexdigest())
         self.assertEqual(len(record["digest"]), 64)
         self.assertNotIn(key, repr(svc.api_keys))
         self.assertEqual(svc.authenticate(key).status, 200)
         self.assertEqual(svc.authenticate(key + "x").status, 401)
-        self.assertEqual(svc.authenticate("sk_live_deadbeef_nope").status, 401)
+        self.assertEqual(svc.authenticate("tk_live_deadbeef_nope").status, 401)
         self.assertEqual(svc.authenticate("garbage").status, 401)
 
     def test_scopes_enforced(self):

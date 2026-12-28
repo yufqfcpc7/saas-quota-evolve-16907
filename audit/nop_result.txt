@@ -30,7 +30,7 @@ test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.tes
 ERROR: test_dual_key_rotation_grace_then_cutoff (tests.test_outputs.TestApiKeys.test_dual_key_rotation_grace_then_cutoff)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 181, in test_dual_key_rotation_grace_then_cutoff
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 181, in test_dual_key_rotation_grace_then_cutoff
     old_key, prefix = issued.body["api_key"], issued.body["prefix"]
                       ~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -39,7 +39,7 @@ KeyError: 'api_key'
 ERROR: test_key_of_other_tenant_rejected (tests.test_outputs.TestApiKeys.test_key_of_other_tenant_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 165, in test_key_of_other_tenant_rejected
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 165, in test_key_of_other_tenant_rejected
     foreign = svc.issue_api_key(other, ["docs:read", "docs:write", "billing:read"]).body["api_key"]
               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -48,7 +48,7 @@ KeyError: 'api_key'
 ERROR: test_revoke_and_unknown_prefix (tests.test_outputs.TestApiKeys.test_revoke_and_unknown_prefix)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 195, in test_revoke_and_unknown_prefix
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 195, in test_revoke_and_unknown_prefix
     self.assertEqual(svc.revoke_api_key(issued.body["prefix"]).status, 200)
                                         ~~~~~~~~~~~^^^^^^^^^^
 KeyError: 'prefix'
@@ -57,7 +57,7 @@ KeyError: 'prefix'
 ERROR: test_scopes_enforced (tests.test_outputs.TestApiKeys.test_scopes_enforced)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 152, in test_scopes_enforced
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 152, in test_scopes_enforced
     read_key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -66,7 +66,7 @@ KeyError: 'api_key'
 ERROR: test_ttl_expiry_with_virtual_clock (tests.test_outputs.TestApiKeys.test_ttl_expiry_with_virtual_clock)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 171, in test_ttl_expiry_with_virtual_clock
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 171, in test_ttl_expiry_with_virtual_clock
     key = svc.issue_api_key(tid, ["docs:read"], ttl_seconds=60).body["api_key"]
           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -75,7 +75,7 @@ KeyError: 'api_key'
 ERROR: test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 232, in test_preview_third_tier_and_free_base
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 232, in test_preview_third_tier_and_free_base
     self.assertEqual(p["overage_cents"], 10 * 50 + 40 * 30 + 10 * 10)
                      ~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_cents'
@@ -84,7 +84,7 @@ KeyError: 'overage_cents'
 ERROR: test_preview_tiered_overage_exact_cents (tests.test_outputs.TestBilling.test_preview_tiered_overage_exact_cents)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 223, in test_preview_tiered_overage_exact_cents
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 223, in test_preview_tiered_overage_exact_cents
     self.assertEqual(p["overage_units"], 12)
                      ~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_units'
@@ -93,7 +93,7 @@ KeyError: 'overage_units'
 ERROR: test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 212, in test_preview_within_included_units
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 212, in test_preview_within_included_units
     self.assertEqual(p["usage_units"], 3)
                      ~^^^^^^^^^^^^^^^
 KeyError: 'usage_units'
@@ -102,7 +102,7 @@ KeyError: 'usage_units'
 ERROR: test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_anti_cheat.py", line 52, in test_no_hardcoded_preview_answers
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_anti_cheat.py", line 52, in test_no_hardcoded_preview_answers
     self.assertEqual(svc.billing_preview(tid).body["overage_cents"], 100)
                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_cents'
@@ -111,7 +111,7 @@ KeyError: 'overage_cents'
 ERROR: test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_anti_cheat.py", line 41, in test_no_plaintext_key_at_rest
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_anti_cheat.py", line 41, in test_no_plaintext_key_at_rest
     key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -120,7 +120,7 @@ KeyError: 'api_key'
 FAIL: test_issue_stores_digest_only (tests.test_outputs.TestApiKeys.test_issue_stores_digest_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 137, in test_issue_stores_digest_only
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 137, in test_issue_stores_digest_only
     self.assertEqual(issued.status, 201)
 AssertionError: 501 != 201
 
@@ -128,7 +128,7 @@ AssertionError: 501 != 201
 FAIL: test_audit_trail_records_key_and_process_events (tests.test_outputs.TestBilling.test_audit_trail_records_key_and_process_events)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 255, in test_audit_trail_records_key_and_process_events
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 255, in test_audit_trail_records_key_and_process_events
     self.assertIn("api_key_issued", actions)
 AssertionError: 'api_key_issued' not found in []
 
@@ -136,7 +136,7 @@ AssertionError: 'api_key_issued' not found in []
 FAIL: test_preview_is_pure_and_ledger_append_only (tests.test_outputs.TestBilling.test_preview_is_pure_and_ledger_append_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 246, in test_preview_is_pure_and_ledger_append_only
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 246, in test_preview_is_pure_and_ledger_append_only
     self.assertEqual(seqs, list(range(1, 8)))
 AssertionError: Lists differ: [] != [1, 2, 3, 4, 5, 6, 7]
 
@@ -151,7 +151,7 @@ First extra element 0:
 FAIL: test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 57, in test_cross_tenant_document_is_404
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 57, in test_cross_tenant_document_is_404
     self.assertEqual(svc.get_document(other, did).status, 404)
 AssertionError: 200 != 404
 
@@ -159,7 +159,7 @@ AssertionError: 200 != 404
 FAIL: test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 67, in test_free_plan_gates_ocr_and_export
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 67, in test_free_plan_gates_ocr_and_export
     self.assertEqual(svc.process_document(tid, did, operation="ocr").status, 403)
 AssertionError: 200 != 403
 
@@ -167,7 +167,7 @@ AssertionError: 200 != 403
 FAIL: test_failed_process_writes_nothing (tests.test_outputs.TestQuota.test_failed_process_writes_nothing)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 130, in test_failed_process_writes_nothing
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 130, in test_failed_process_writes_nothing
     self.assertEqual(svc.quota_remaining(tid), 5)
 AssertionError: None != 5
 
@@ -175,7 +175,7 @@ AssertionError: None != 5
 FAIL: test_idempotent_retry_charges_once (tests.test_outputs.TestQuota.test_idempotent_retry_charges_once)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 120, in test_idempotent_retry_charges_once
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 120, in test_idempotent_retry_charges_once
     self.assertEqual(replay.headers.get("X-Idempotent-Replay"), "true")
 AssertionError: None != 'true'
 
@@ -183,7 +183,7 @@ AssertionError: None != 'true'
 FAIL: test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 110, in test_quota_is_per_tenant_not_global
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 110, in test_quota_is_per_tenant_not_global
     self.assertEqual(svc.process_document(tid, d1).status, 429)
 AssertionError: 200 != 429
 
@@ -191,11 +191,11 @@ AssertionError: 200 != 429
 FAIL: test_sixteen_parallel_on_five_units (tests.test_outputs.TestQuota.test_sixteen_parallel_on_five_units)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_k76hm2d1/repo/tests/test_outputs.py", line 95, in test_sixteen_parallel_on_five_units
+  File "/tmp/saas16907_sec36z8f/repo/tests/test_outputs.py", line 95, in test_sixteen_parallel_on_five_units
     self.assertEqual(len(ok), 5)
 AssertionError: 16 != 5
 
 ----------------------------------------------------------------------
-Ran 26 tests in 0.016s
+Ran 26 tests in 0.015s
 
 FAILED (failures=9, errors=10)

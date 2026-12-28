@@ -26,7 +26,7 @@ write, and a retry that is safe to repeat.
 4. Idempotent retries. A repeated process call with the same
    idempotency_key returns the original result, marked with header
    X-Idempotent-Replay true, and charges quota and ledger exactly once.
-5. Hashed scoped API keys. Keys look like sk_live_ plus an 8 hex prefix
+5. Hashed scoped API keys. Keys look like tk_live_ plus an 8 hex prefix
    plus a secret. Only the SHA-256 digest is stored. Scopes docs:read,
    docs:write and billing:read gate reads, writes and billing preview;
    a missing scope is 403, a key from another tenant is 403, and an

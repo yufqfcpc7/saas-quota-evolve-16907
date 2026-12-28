@@ -8,7 +8,7 @@ plaintext_keys: exit=1 REJECTED
   FAIL: test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest)
 global_counter_ignoring_tenant: exit=1 REJECTED
   FAIL: test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global)
-  Ran 26 tests in 0.014s
+  Ran 26 tests in 0.015s
   FAILED (failures=1)
 hardcoded_billing_preview: exit=1 REJECTED
   FAIL: test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base)

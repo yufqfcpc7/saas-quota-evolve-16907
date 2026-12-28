@@ -33,7 +33,7 @@ index a3127fa..d2a9453 100644
 +    if not isinstance(api_key, str):
 +        return None
 +    parts = api_key.split("_")
-+    if len(parts) != 4 or parts[0] != "sk" or parts[1] != "live":
++    if len(parts) != 4 or parts[0] != "tk" or parts[1] != "live":
 +        return None
 +    return parts[2]
 diff --git a/environment/app/billing.py b/environment/app/billing.py
@@ -280,7 +280,7 @@ index e34f61b..f5208b7 100644
 +        if tenant_id not in self.tenants:
 +            return Response(404, {"error": "tenant_not_found"})
 +        prefix = secrets.token_hex(4)
-+        plaintext = "sk_live_" + prefix + "_" + secrets.token_hex(16)
++        plaintext = "tk_live_" + prefix + "_" + secrets.token_hex(16)
 +        record = {
 +            "prefix": prefix, "tenant_id": tenant_id, "scopes": tuple(scopes),
 +            "digest": digest_key(plaintext),
