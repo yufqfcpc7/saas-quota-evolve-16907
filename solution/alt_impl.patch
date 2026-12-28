@@ -17,7 +17,7 @@ index 3c6ce61..20c4541 100644
 +        self.entries.append(entry)
 +        return entry
 diff --git a/environment/app/auth.py b/environment/app/auth.py
-index a3127fa..d2a9453 100644
+index a3127fa..f8ebcf9 100644
 --- a/environment/app/auth.py
 +++ b/environment/app/auth.py
 @@ -1 +1,14 @@
@@ -72,8 +72,84 @@ index 99a1286..1eb6edb 100644
 +"""Document ownership rules are enforced in service.py."""
 +
 +OPERATIONS = ("process", "ocr", "export")
+diff --git a/environment/app/http_api.py b/environment/app/http_api.py
+index 39d4598..c9567be 100644
+--- a/environment/app/http_api.py
++++ b/environment/app/http_api.py
+@@ -1,8 +1,69 @@
+-"""V1 stub. The HTTP route layer arrives in the evolution."""
++"""Alternate HTTP route layer: table-driven dispatch, same contract.
++
++Routes are declared as (method, pattern, handler name) rows and matched
++segment by segment, which keeps adding a route a one-line change. The
++wire contract is identical to the reference: X-Tenant-Id carries the
++tenant, Authorization carries the bearer key, and quota state returns
++in X-Quota-Remaining.
++"""
++
++ROUTES = [
++    ("POST", ("api", "v1", "tenants"), "create_tenant"),
++    ("POST", ("api", "v1", "documents"), "create_document"),
++    ("GET", ("api", "v1", "documents", "{id}"), "get_document"),
++    ("POST", ("api", "v1", "documents", "{id}", "process"), "process_document"),
++    ("GET", ("api", "v1", "billing", "preview"), "billing_preview"),
++    ("POST", ("api", "v1", "api-keys"), "issue_api_key"),
++]
+ 
+ class HttpApi:
+     def __init__(self, service):
+         self.service = service
+ 
++    def _match(self, method, parts):
++        for route_method, pattern, name in ROUTES:
++            if route_method != method or len(pattern) != len(parts):
++                continue
++            captured = {}
++            for want, got in zip(pattern, parts):
++                if want == "{id}":
++                    captured["id"] = got
++                elif want != got:
++                    break
++            else:
++                return name, captured
++        return None, {}
++
+     def handle(self, method, path, headers=None, body=None):
+-        return 501, {}, {"error": "not_implemented"}
++        headers = headers or {}
++        body = body or {}
++        tenant_id = headers.get("X-Tenant-Id")
++        auth = headers.get("Authorization", "")
++        api_key = auth[7:] if auth.startswith("Bearer ") else None
++        parts = tuple(p for p in path.split("/") if p)
++        name, captured = self._match(method, parts)
++        svc = self.service
++        if name == "create_tenant":
++            resp = svc.create_tenant(body.get("name", ""), plan=body.get("plan", "free"),
++                                     quota_units=body.get("quota_units"),
++                                     included_units=body.get("included_units"))
++        elif name == "create_document":
++            resp = svc.create_document(tenant_id, body.get("title", ""),
++                                       body.get("body", ""), api_key=api_key)
++        elif name == "get_document":
++            resp = svc.get_document(tenant_id, captured["id"], api_key=api_key)
++        elif name == "process_document":
++            resp = svc.process_document(tenant_id, captured["id"],
++                                        operation=body.get("operation", "process"),
++                                        api_key=api_key,
++                                        idempotency_key=body.get("idempotency_key"))
++        elif name == "billing_preview":
++            resp = svc.billing_preview(tenant_id, api_key=api_key)
++        elif name == "issue_api_key":
++            resp = svc.issue_api_key(tenant_id, body.get("scopes", []),
++                                     ttl_seconds=body.get("ttl_seconds"))
++        else:
++            return 404, {}, {"error": "route_not_found"}
++        out_headers = dict(resp.headers)
++        out_headers["Content-Type"] = "application/json"
++        return resp.status, out_headers, resp.body
 diff --git a/environment/app/service.py b/environment/app/service.py
-index e34f61b..f5208b7 100644
+index e34f61b..f6ced4a 100644
 --- a/environment/app/service.py
 +++ b/environment/app/service.py
 @@ -1,13 +1,31 @@

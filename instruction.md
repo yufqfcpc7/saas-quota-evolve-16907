@@ -46,6 +46,15 @@ write, and a retry that is safe to repeat.
 10. V1 parity. Create, read, list, update and delete keep V1 semantics,
     including 404 after delete and 400 for an unknown plan.
 
+## HTTP contract
+
+environment/app/http_api.py dispatches the wire contract over the service:
+POST /api/v1/tenants, POST /api/v1/documents, GET /api/v1/documents/{id},
+POST /api/v1/documents/{id}/process, GET /api/v1/billing/preview and
+POST /api/v1/api-keys. Tenant identity travels in X-Tenant-Id, API keys in
+the Authorization bearer header, and quota state returns in
+X-Quota-Remaining. Unknown routes return 404 route_not_found.
+
 ## Working rules
 
 Edit only environment/app. The implementation must stay standard-library

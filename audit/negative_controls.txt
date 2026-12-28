@@ -8,17 +8,17 @@ plaintext_keys: exit=1 REJECTED
   FAIL: test_ttl_expiry_with_virtual_clock (tests.test_outputs.TestApiKeys.test_ttl_expiry_with_virtual_clock)
 global_counter_ignoring_tenant: exit=1 REJECTED
   FAIL: test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global)
-  Ran 34 tests in 0.015s
+  Ran 38 tests in 0.016s
   FAILED (failures=1)
 hardcoded_billing_preview: exit=1 REJECTED
   FAIL: test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base)
   FAIL: test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units)
   FAIL: test_preview_after_quota_exhaustion_counts_only_accepted (tests.test_outputs.TestBoundaryEdges.test_preview_after_quota_exhaustion_counts_only_accepted)
+  FAIL: test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope)
   FAIL: test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers)
-  Ran 34 tests in 0.017s
-  FAILED (failures=4)
+  Ran 38 tests in 0.025s
 broken_v1_delete: exit=1 REJECTED
   FAIL: test_crud_round_trip (tests.test_outputs.TestV1Parity.test_crud_round_trip)
-  Ran 34 tests in 0.016s
+  Ran 38 tests in 0.016s
   FAILED (failures=1)
 negative_controls_rejected=4/4

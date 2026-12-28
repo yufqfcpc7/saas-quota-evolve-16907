@@ -35,4 +35,6 @@ key_prefix_mode_unchecked: killed
 ledger_seq_starts_at_zero: killed
 preview_total_excludes_base: killed
 denied_header_claims_one_left: killed
-mutants_killed=36/36 kill_rate=1.0000 duration_seconds=3.16
+http_process_ignores_operation: killed
+http_drops_response_headers: killed
+mutants_killed=38/38 kill_rate=1.0000 duration_seconds=3.54

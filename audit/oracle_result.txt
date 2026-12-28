@@ -18,6 +18,10 @@ test_preview_after_quota_exhaustion_counts_only_accepted (tests.test_outputs.Tes
 test_rotation_preserves_scopes_and_grace_boundary (tests.test_outputs.TestBoundaryEdges.test_rotation_preserves_scopes_and_grace_boundary) ... ok
 test_unknown_tenant_process_and_preview (tests.test_outputs.TestBoundaryEdges.test_unknown_tenant_process_and_preview) ... ok
 test_write_scope_covers_update_delete_list_gate (tests.test_outputs.TestBoundaryEdges.test_write_scope_covers_update_delete_list_gate) ... ok
+test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope) ... ok
+test_http_plan_gate_and_quota_exhaustion (tests.test_outputs.TestHttpLayer.test_http_plan_gate_and_quota_exhaustion) ... ok
+test_http_tenant_document_process_flow (tests.test_outputs.TestHttpLayer.test_http_tenant_document_process_flow) ... ok
+test_http_unknown_route_and_cross_tenant_404 (tests.test_outputs.TestHttpLayer.test_http_unknown_route_and_cross_tenant_404) ... ok
 test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404) ... ok
 test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export) ... ok
 test_pro_plan_allows_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_pro_plan_allows_ocr_and_export) ... ok
@@ -35,6 +39,6 @@ test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plain
 test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
 
 ----------------------------------------------------------------------
-Ran 34 tests in 0.014s
+Ran 38 tests in 0.016s
 
 OK

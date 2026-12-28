@@ -1,7 +1,7 @@
 {
-  "duration_seconds": 3.16,
+  "duration_seconds": 3.54,
   "kill_rate": 1.0,
-  "killed": 36,
+  "killed": 38,
   "mutants": [
     {
       "exit_code": 1,
@@ -218,8 +218,20 @@
       "file": "environment/app/service.py",
       "killed": true,
       "mutant": "denied_header_claims_one_left"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/http_api.py",
+      "killed": true,
+      "mutant": "http_process_ignores_operation"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/http_api.py",
+      "killed": true,
+      "mutant": "http_drops_response_headers"
     }
   ],
   "target": ">=24 mutants, >=85% kill, under 120 seconds",
-  "total": 36
+  "total": 38
 }

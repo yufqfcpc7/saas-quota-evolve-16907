@@ -1,5 +1,5 @@
 exit_code=0
-files_scanned=54
+files_scanned=55
 secret_pattern_hits=0
 banned_dependency_hits=0
 real_pii=none, synthetic seed=416907 only

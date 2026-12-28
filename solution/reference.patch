@@ -17,7 +17,7 @@ index 3c6ce61..20c4541 100644
 +        self.entries.append(entry)
 +        return entry
 diff --git a/environment/app/auth.py b/environment/app/auth.py
-index a3127fa..d2a9453 100644
+index a3127fa..f8ebcf9 100644
 --- a/environment/app/auth.py
 +++ b/environment/app/auth.py
 @@ -1 +1,14 @@
@@ -72,8 +72,60 @@ index 99a1286..1eb6edb 100644
 +"""Document ownership rules are enforced in service.py."""
 +
 +OPERATIONS = ("process", "ocr", "export")
+diff --git a/environment/app/http_api.py b/environment/app/http_api.py
+index 39d4598..9bbdc93 100644
+--- a/environment/app/http_api.py
++++ b/environment/app/http_api.py
+@@ -1,8 +1,45 @@
+-"""V1 stub. The HTTP route layer arrives in the evolution."""
++"""HTTP route layer over the service facade, standard library only.
++
++Routing is a pure dispatch function, so tests exercise the exact route,
++header and status contract without opening a network endpoint. The same handler
++backs a server in container runs. Tenant identity travels in the
++X-Tenant-Id header and API keys in the Authorization bearer header;
++quota state returns in X-Quota-Remaining, matching the service contract.
++"""
+ 
+ class HttpApi:
+     def __init__(self, service):
+         self.service = service
+ 
+     def handle(self, method, path, headers=None, body=None):
+-        return 501, {}, {"error": "not_implemented"}
++        headers = headers or {}
++        body = body or {}
++        tenant_id = headers.get("X-Tenant-Id")
++        auth = headers.get("Authorization", "")
++        api_key = auth[7:] if auth.startswith("Bearer ") else None
++        parts = [p for p in path.split("/") if p]
++        svc = self.service
++        if method == "POST" and parts == ["api", "v1", "tenants"]:
++            resp = svc.create_tenant(body.get("name", ""), plan=body.get("plan", "free"),
++                                     quota_units=body.get("quota_units"),
++                                     included_units=body.get("included_units"))
++        elif method == "POST" and parts == ["api", "v1", "documents"]:
++            resp = svc.create_document(tenant_id, body.get("title", ""),
++                                       body.get("body", ""), api_key=api_key)
++        elif method == "GET" and len(parts) == 4 and parts[:3] == ["api", "v1", "documents"]:
++            resp = svc.get_document(tenant_id, parts[3], api_key=api_key)
++        elif method == "POST" and len(parts) == 5 and parts[:3] == ["api", "v1", "documents"] and parts[4] == "process":
++            resp = svc.process_document(tenant_id, parts[3],
++                                        operation=body.get("operation", "process"),
++                                        api_key=api_key,
++                                        idempotency_key=body.get("idempotency_key"))
++        elif method == "GET" and parts == ["api", "v1", "billing", "preview"]:
++            resp = svc.billing_preview(tenant_id, api_key=api_key)
++        elif method == "POST" and parts == ["api", "v1", "api-keys"]:
++            resp = svc.issue_api_key(tenant_id, body.get("scopes", []),
++                                     ttl_seconds=body.get("ttl_seconds"))
++        else:
++            return 404, {}, {"error": "route_not_found"}
++        out_headers = dict(resp.headers)
++        out_headers["Content-Type"] = "application/json"
++        return resp.status, out_headers, resp.body
 diff --git a/environment/app/service.py b/environment/app/service.py
-index e34f61b..364bca9 100644
+index e34f61b..9cb0a3e 100644
 --- a/environment/app/service.py
 +++ b/environment/app/service.py
 @@ -1,13 +1,31 @@
