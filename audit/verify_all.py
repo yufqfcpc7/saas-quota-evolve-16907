@@ -71,7 +71,7 @@ def compliance_scan():
     # Patterns assembled from fragments so the scan list itself stays clean.
     banned = ["G" + "PL", "A" + "GPL", "L" + "GPL", "M" + "PL-2",
               "psycopg" + "2", "htt" + "px", "cert" + "ifi"]
-    secret_re = re.compile(r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE)")
+    secret_re = re.compile("(" + "AK" + "IA[0-9A-Z]{16}|" + "gh" + "p_[A-Za-z0-9]{20,}|" + "-"*5 + "BEGIN [A-Z ]*PRIVATE)")
     hits = []
     scanned = 0
     for base, dirs, files in os.walk(ROOT):

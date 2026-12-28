@@ -14,7 +14,7 @@ hardcoded_billing_preview: exit=1 REJECTED
   FAIL: test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base)
   FAIL: test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units)
   FAIL: test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers)
-  Ran 26 tests in 0.023s
+  Ran 26 tests in 0.015s
   FAILED (failures=3)
 broken_v1_delete: exit=1 REJECTED
   FAIL: test_crud_round_trip (tests.test_outputs.TestV1Parity.test_crud_round_trip)

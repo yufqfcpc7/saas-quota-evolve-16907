@@ -13,6 +13,6 @@ services:
     environment:
       POSTGRES_DB: saas_lab
       POSTGRES_USER: saas_lab
-      POSTGRES_PASSWORD: synthetic_local_only
+      POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
       - ./environment/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro

@@ -29,4 +29,4 @@ delete_is_noop: killed
 update_is_noop: killed
 clock_never_advances: killed
 audit_process_event_dropped: killed
-mutants_killed=30/30 kill_rate=1.0000 duration_seconds=2.70
+mutants_killed=30/30 kill_rate=1.0000 duration_seconds=2.64
