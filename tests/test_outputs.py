@@ -330,5 +330,78 @@ class TestBoundaryEdges(unittest.TestCase):
         self.assertEqual(svc.list_documents(other).body["count"], 1)
 
 
+class TestHttpLayer(unittest.TestCase):
+    def _api(self):
+        from app.http_api import HttpApi
+        svc = Service(clock=VirtualClock())
+        return svc, HttpApi(svc)
+
+    def test_http_tenant_document_process_flow(self):
+        svc, api = self._api()
+        status, _, tenant = api.handle("POST", "/api/v1/tenants",
+                                       body={"name": "Acme", "plan": "pro", "quota_units": 2})
+        self.assertEqual(status, 201)
+        tid = tenant["id"]
+        status, _, doc = api.handle("POST", "/api/v1/documents",
+                                    headers={"X-Tenant-Id": tid}, body={"title": "Scan"})
+        self.assertEqual(status, 201)
+        status, headers, result = api.handle(
+            "POST", "/api/v1/documents/" + doc["id"] + "/process",
+            headers={"X-Tenant-Id": tid}, body={"operation": "ocr"})
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["X-Quota-Remaining"], "1")
+        self.assertEqual(result["operation"], "ocr")
+
+    def test_http_plan_gate_and_quota_exhaustion(self):
+        svc, api = self._api()
+        _, _, tenant = api.handle("POST", "/api/v1/tenants",
+                                  body={"name": "Free", "plan": "free", "quota_units": 1})
+        tid = tenant["id"]
+        _, _, doc = api.handle("POST", "/api/v1/documents",
+                               headers={"X-Tenant-Id": tid}, body={"title": "Scan"})
+        status, _, _ = api.handle("POST", "/api/v1/documents/" + doc["id"] + "/process",
+                                  headers={"X-Tenant-Id": tid}, body={"operation": "ocr"})
+        self.assertEqual(status, 403)
+        status, _, _ = api.handle("POST", "/api/v1/documents/" + doc["id"] + "/process",
+                                  headers={"X-Tenant-Id": tid}, body={})
+        self.assertEqual(status, 200)
+        status, headers, _ = api.handle("POST", "/api/v1/documents/" + doc["id"] + "/process",
+                                        headers={"X-Tenant-Id": tid}, body={})
+        self.assertEqual(status, 429)
+        self.assertEqual(headers["X-Quota-Remaining"], "0")
+
+    def test_http_billing_preview_and_bearer_scope(self):
+        svc, api = self._api()
+        _, _, tenant = api.handle("POST", "/api/v1/tenants",
+                                  body={"name": "Acme", "plan": "pro",
+                                        "quota_units": 50, "included_units": 5})
+        tid = tenant["id"]
+        status, _, issued = api.handle("POST", "/api/v1/api-keys",
+                                       headers={"X-Tenant-Id": tid},
+                                       body={"scopes": ["billing:read"]})
+        self.assertEqual(status, 201)
+        status, _, preview = api.handle(
+            "GET", "/api/v1/billing/preview",
+            headers={"X-Tenant-Id": tid, "Authorization": "Bearer " + issued["api_key"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(preview["total_cents"], 4900)
+        status, _, _ = api.handle("GET", "/api/v1/documents/doc_x",
+                                  headers={"X-Tenant-Id": tid,
+                                           "Authorization": "Bearer " + issued["api_key"]})
+        self.assertEqual(status, 403)
+
+    def test_http_unknown_route_and_cross_tenant_404(self):
+        svc, api = self._api()
+        _, _, tenant = api.handle("POST", "/api/v1/tenants", body={"name": "A", "plan": "pro"})
+        _, _, other = api.handle("POST", "/api/v1/tenants", body={"name": "B", "plan": "pro"})
+        _, _, doc = api.handle("POST", "/api/v1/documents",
+                               headers={"X-Tenant-Id": tenant["id"]}, body={"title": "Doc"})
+        status, _, _ = api.handle("GET", "/api/v1/documents/" + doc["id"],
+                                  headers={"X-Tenant-Id": other["id"]})
+        self.assertEqual(status, 404)
+        status, _, _ = api.handle("GET", "/api/v1/unknown")
+        self.assertEqual(status, 404)
+
+
 if __name__ == "__main__":
     unittest.main()

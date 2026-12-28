@@ -18,6 +18,7 @@ SVC = "environment/app/service.py"
 BILL = "environment/app/billing.py"
 AUTH = "environment/app/auth.py"
 TEN = "environment/app/tenants.py"
+HTTP = "environment/app/http_api.py"
 
 MUTANTS = [
     ("quota_allows_one_extra", SVC, 'if tenant["quota_remaining"] <= 0:', 'if tenant["quota_remaining"] < 0:'),
@@ -56,6 +57,8 @@ MUTANTS = [
     ("ledger_seq_starts_at_zero", BILL, '"seq": len(self.events) + 1', '"seq": len(self.events)'),
     ("preview_total_excludes_base", SVC, '"total_cents": base + overage_cents', '"total_cents": overage_cents'),
     ("denied_header_claims_one_left", SVC, '{"X-Quota-Remaining": "0"}', '{"X-Quota-Remaining": "1"}'),
+    ("http_process_ignores_operation", HTTP, 'operation=body.get("operation", "process")', 'operation="process"'),
+    ("http_drops_response_headers", HTTP, "out_headers = dict(resp.headers)", "out_headers = {}"),
 ]
 
 

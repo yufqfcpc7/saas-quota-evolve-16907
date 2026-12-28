@@ -9,7 +9,6 @@ services:
     command: ["python3", "-c", "import sys; sys.path.insert(0, 'environment'); from app.service import Service; print('solve workspace ready')"]
   db:
     image: postgres:16-alpine
-    profiles: ["with-db"]
     environment:
       POSTGRES_DB: saas_lab
       POSTGRES_USER: saas_lab
