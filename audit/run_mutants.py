@@ -50,6 +50,12 @@ MUTANTS = [
     ("update_is_noop", SVC, '            d["title"] = title', '            pass'),
     ("clock_never_advances", TEN, "        self._now += seconds", "        self._now += 0"),
     ("audit_process_event_dropped", SVC, 'self.audit.record("document_processed", tenant_id, doc_id)', "pass"),
+    ("billing_scope_mapped_to_docs", SVC, '"billing": "billing:read"', '"billing": "docs:read"'),
+    ("rotation_grace_never_set", SVC, 'record["grace_until"] = self.clock.now() + grace_seconds', 'record["grace_until"] = None'),
+    ("key_prefix_mode_unchecked", AUTH, 'parts[1] != "live"', 'parts[1] != "never"'),
+    ("ledger_seq_starts_at_zero", BILL, '"seq": len(self.events) + 1', '"seq": len(self.events)'),
+    ("preview_total_excludes_base", SVC, '"total_cents": base + overage_cents', '"total_cents": overage_cents'),
+    ("denied_header_claims_one_left", SVC, '{"X-Quota-Remaining": "0"}', '{"X-Quota-Remaining": "1"}'),
 ]
 
 

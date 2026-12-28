@@ -259,5 +259,76 @@ class TestBilling(unittest.TestCase):
         self.assertEqual(len(set(seqs)), len(seqs))
 
 
+class TestBoundaryEdges(unittest.TestCase):
+    def test_enterprise_plan_and_success_header(self):
+        svc, tid = make(plan="enterprise", quota=3)
+        did = svc.create_document(tid, "Doc").body["id"]
+        r = svc.process_document(tid, did, operation="export")
+        self.assertEqual(r.status, 200)
+        self.assertEqual(r.headers["X-Quota-Remaining"], "2")
+        self.assertEqual(r.body["quota_remaining"], 2)
+
+    def test_unknown_tenant_process_and_preview(self):
+        svc, tid = make()
+        did = svc.create_document(tid, "Doc").body["id"]
+        self.assertEqual(svc.process_document("ten_nope", did).status, 404)
+        self.assertEqual(svc.billing_preview("ten_nope").status, 404)
+
+    def test_rotation_preserves_scopes_and_grace_boundary(self):
+        svc, tid = make()
+        issued = svc.issue_api_key(tid, ["docs:read", "billing:read"])
+        rotated = svc.rotate_api_key(tid, issued.body["prefix"], grace_seconds=50)
+        auth = svc.authenticate(rotated.body["api_key"])
+        self.assertEqual(sorted(auth.body["scopes"]), ["billing:read", "docs:read"])
+        svc.clock.advance(50)
+        self.assertEqual(svc.authenticate(issued.body["api_key"]).status, 200)
+        svc.clock.advance(1)
+        self.assertEqual(svc.authenticate(issued.body["api_key"]).status, 401)
+
+    def test_idempotency_key_scoped_per_tenant(self):
+        svc, tid = make(plan="pro", quota=5)
+        other = svc.create_tenant("Other", plan="pro", quota_units=5).body["id"]
+        d1 = svc.create_document(tid, "A").body["id"]
+        d2 = svc.create_document(other, "B").body["id"]
+        svc.process_document(tid, d1, idempotency_key="shared-name")
+        r = svc.process_document(other, d2, idempotency_key="shared-name")
+        self.assertEqual(r.status, 200)
+        self.assertNotIn("X-Idempotent-Replay", r.headers)
+        self.assertEqual(svc.quota_remaining(other), 4)
+
+    def test_write_scope_covers_update_delete_list_gate(self):
+        svc, tid = make()
+        did = svc.create_document(tid, "Doc").body["id"]
+        read_key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
+        self.assertEqual(svc.update_document(tid, did, title="x", api_key=read_key).status, 403)
+        self.assertEqual(svc.delete_document(tid, did, api_key=read_key).status, 403)
+        self.assertEqual(svc.list_documents(tid, api_key=read_key).status, 200)
+        self.assertEqual(svc.get_document(tid, did).body["title"], "Doc")
+
+    def test_preview_after_quota_exhaustion_counts_only_accepted(self):
+        svc, tid = make(plan="pro", quota=2, included=0)
+        did = svc.create_document(tid, "Doc").body["id"]
+        for _ in range(5):
+            svc.process_document(tid, did)
+        p = svc.billing_preview(tid).body
+        self.assertEqual(p["usage_units"], 2)
+        self.assertEqual(p["overage_cents"], 100)
+
+    def test_key_issue_for_unknown_tenant(self):
+        svc, tid = make()
+        self.assertEqual(svc.issue_api_key("ten_nope", ["docs:read"]).status, 404)
+
+    def test_document_body_update_and_list_isolation_counts(self):
+        svc, tid = make()
+        other = svc.create_tenant("Other", plan="pro").body["id"]
+        svc.create_document(tid, "A", "one")
+        d2 = svc.create_document(tid, "B", "two").body["id"]
+        svc.create_document(other, "C", "three")
+        svc.update_document(tid, d2, body="two revised")
+        self.assertEqual(svc.get_document(tid, d2).body["body"], "two revised")
+        self.assertEqual(svc.list_documents(tid).body["count"], 2)
+        self.assertEqual(svc.list_documents(other).body["count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

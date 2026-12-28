@@ -10,6 +10,14 @@ test_preview_is_pure_and_ledger_append_only (tests.test_outputs.TestBilling.test
 test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base) ... ok
 test_preview_tiered_overage_exact_cents (tests.test_outputs.TestBilling.test_preview_tiered_overage_exact_cents) ... ok
 test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units) ... ok
+test_document_body_update_and_list_isolation_counts (tests.test_outputs.TestBoundaryEdges.test_document_body_update_and_list_isolation_counts) ... ok
+test_enterprise_plan_and_success_header (tests.test_outputs.TestBoundaryEdges.test_enterprise_plan_and_success_header) ... ok
+test_idempotency_key_scoped_per_tenant (tests.test_outputs.TestBoundaryEdges.test_idempotency_key_scoped_per_tenant) ... ok
+test_key_issue_for_unknown_tenant (tests.test_outputs.TestBoundaryEdges.test_key_issue_for_unknown_tenant) ... ok
+test_preview_after_quota_exhaustion_counts_only_accepted (tests.test_outputs.TestBoundaryEdges.test_preview_after_quota_exhaustion_counts_only_accepted) ... ok
+test_rotation_preserves_scopes_and_grace_boundary (tests.test_outputs.TestBoundaryEdges.test_rotation_preserves_scopes_and_grace_boundary) ... ok
+test_unknown_tenant_process_and_preview (tests.test_outputs.TestBoundaryEdges.test_unknown_tenant_process_and_preview) ... ok
+test_write_scope_covers_update_delete_list_gate (tests.test_outputs.TestBoundaryEdges.test_write_scope_covers_update_delete_list_gate) ... ok
 test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404) ... ok
 test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export) ... ok
 test_pro_plan_allows_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_pro_plan_allows_ocr_and_export) ... ok
@@ -27,6 +35,6 @@ test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plain
 test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
 
 ----------------------------------------------------------------------
-Ran 26 tests in 0.015s
+Ran 34 tests in 0.014s
 
 OK

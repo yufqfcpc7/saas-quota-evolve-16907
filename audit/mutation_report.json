@@ -1,7 +1,7 @@
 {
-  "duration_seconds": 2.77,
+  "duration_seconds": 3.16,
   "kill_rate": 1.0,
-  "killed": 30,
+  "killed": 36,
   "mutants": [
     {
       "exit_code": 1,
@@ -182,8 +182,44 @@
       "file": "environment/app/service.py",
       "killed": true,
       "mutant": "audit_process_event_dropped"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "billing_scope_mapped_to_docs"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "rotation_grace_never_set"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/auth.py",
+      "killed": true,
+      "mutant": "key_prefix_mode_unchecked"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "ledger_seq_starts_at_zero"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "preview_total_excludes_base"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "denied_header_claims_one_left"
     }
   ],
   "target": ">=24 mutants, >=85% kill, under 120 seconds",
-  "total": 30
+  "total": 36
 }

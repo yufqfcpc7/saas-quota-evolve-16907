@@ -14,3 +14,14 @@ resources:
 timeouts:
   verifier_seconds: 120
   mutation_seconds: 120
+author: original work, synthetic data only
+tags: [multi-tenant, quotas, api-keys, billing-ledger, concurrency, idempotency]
+modules: [tenants, auth, documents, billing, audit]
+milestones: [m1, m2, m3, m4]
+verifier:
+  command: python3 -m unittest tests.test_outputs tests.test_anti_cheat
+  behavior_only: true
+  network: none
+solver_isolation:
+  mounted: [environment]
+  unmounted: [tests, solution, checkpoints, audit, milestones]
