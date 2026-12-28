@@ -1,0 +1,7 @@
+{
+  "capability": "SHA-256 digest storage, scope and tenant checks, VirtualClock TTL, dual-key grace then cutoff, revocation.",
+  "milestone": "m3",
+  "replay": "audit/verify_milestones.py",
+  "seed": 416907,
+  "title": "Scoped rotating keys"
+}

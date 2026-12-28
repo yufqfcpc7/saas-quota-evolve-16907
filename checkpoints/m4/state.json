@@ -1,0 +1,7 @@
+{
+  "capability": "Append-only usage events, tiered integer-cent overage preview, audit trail with monotonic sequence.",
+  "milestone": "m4",
+  "replay": "audit/verify_milestones.py",
+  "seed": 416907,
+  "title": "Ledger and preview"
+}

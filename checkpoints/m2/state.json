@@ -1,0 +1,7 @@
+{
+  "capability": "Free plan 403 on OCR and export, cross-tenant 404, atomic reservation with X-Quota-Remaining and idempotent replay.",
+  "milestone": "m2",
+  "replay": "audit/verify_milestones.py",
+  "seed": 416907,
+  "title": "Flags, isolation, quota"
+}

@@ -1,0 +1,38 @@
+{
+  "edges": [
+    {
+      "from": "m1",
+      "to": "m2"
+    },
+    {
+      "from": "m2",
+      "to": "m3"
+    },
+    {
+      "from": "m3",
+      "to": "m4"
+    }
+  ],
+  "nodes": [
+    {
+      "capability": "tenant and document CRUD parity",
+      "id": "m1",
+      "title": "V1 baseline CRUD and synthetic seed"
+    },
+    {
+      "capability": "403 plan gate, 404 cross-tenant, 16-thread quota race",
+      "id": "m2",
+      "title": "Plan flags, tenant isolation, atomic quota"
+    },
+    {
+      "capability": "SHA-256 digests, scopes, VirtualClock expiry and grace",
+      "id": "m3",
+      "title": "Hashed scoped keys, TTL, dual-key rotation"
+    },
+    {
+      "capability": "metered usage, tiered overage, audit trail",
+      "id": "m4",
+      "title": "Append-only ledger and cent-exact preview"
+    }
+  ]
+}

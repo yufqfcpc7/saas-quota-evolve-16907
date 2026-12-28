@@ -1,0 +1,16 @@
+name: saas-quota-evolve-16907
+version: "1.0"
+description: Cross-module evolution of a multi-tenant B2B document SaaS.
+category: B4
+difficulty: hard
+seed: 416907
+entrypoint: environment/app/service.py
+solver: solution/solve.sh
+verifier: tests/test_outputs.py
+resources:
+  cpus: 2
+  memory_mb: 1536
+  network: none
+timeouts:
+  verifier_seconds: 120
+  mutation_seconds: 120

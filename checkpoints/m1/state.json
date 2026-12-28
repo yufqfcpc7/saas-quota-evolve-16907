@@ -1,0 +1,7 @@
+{
+  "capability": "CRUD parity and deterministic seed digest; new features absent, verifier must fail.",
+  "milestone": "m1",
+  "replay": "audit/verify_milestones.py",
+  "seed": 416907,
+  "title": "V1 baseline"
+}
