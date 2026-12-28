@@ -1,0 +1,189 @@
+{
+  "duration_seconds": 2.7,
+  "kill_rate": 1.0,
+  "killed": 30,
+  "mutants": [
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "quota_allows_one_extra"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "quota_never_decrements"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "quota_decrements_two"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "remaining_header_off_by_one"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "exhausted_returns_200"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "plan_gate_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "plan_gate_returns_200"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/tenants.py",
+      "killed": true,
+      "mutant": "free_plan_gets_ocr"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "isolation_check_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "scope_check_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "key_tenant_check_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "plaintext_key_stored"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/auth.py",
+      "killed": true,
+      "mutant": "weak_digest_md5"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "digest_compare_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "expiry_check_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "rotation_grace_ignored"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "revoke_is_noop"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "idempotency_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "ledger_append_removed"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "ledger_counts_double"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "tier1_price_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "tier2_price_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "tier3_price_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "tier_boundary_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "included_units_ignored"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/tenants.py",
+      "killed": true,
+      "mutant": "base_price_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "delete_is_noop"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "update_is_noop"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/tenants.py",
+      "killed": true,
+      "mutant": "clock_never_advances"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/service.py",
+      "killed": true,
+      "mutant": "audit_process_event_dropped"
+    }
+  ],
+  "target": ">=24 mutants, >=85% kill, under 120 seconds",
+  "total": 30
+}

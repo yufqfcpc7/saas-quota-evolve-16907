@@ -1,0 +1,4 @@
+exit_code=0
+run1 {"documents": 2000, "seed": 416907, "sha256": "6133edac05b976c0b2e0c78f61a64ab93ce80f6dbf1a1314d8fb0b2a83c48b3e", "tenants": 25}
+run2 {"documents": 2000, "seed": 416907, "sha256": "6133edac05b976c0b2e0c78f61a64ab93ce80f6dbf1a1314d8fb0b2a83c48b3e", "tenants": 25}
+identical=true

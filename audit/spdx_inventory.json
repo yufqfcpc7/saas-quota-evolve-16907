@@ -1,0 +1,26 @@
+{
+  "container_images": [
+    {
+      "license": "PSF-2.0",
+      "name": "python:3.12-slim"
+    },
+    {
+      "license": "PostgreSQL",
+      "name": "postgres:16-alpine",
+      "note": "optional compose profile; app runs without it"
+    }
+  ],
+  "copyleft_dependencies": [],
+  "own_code": {
+    "license": "MIT",
+    "origin": "original work for this task"
+  },
+  "runtime": [
+    {
+      "license": "PSF-2.0",
+      "name": "Python standard library",
+      "note": "only runtime dependency; zero third-party packages"
+    }
+  ],
+  "third_party_python_packages": []
+}

@@ -1,0 +1,29 @@
+{
+  "all_replay_passed": true,
+  "dag_acyclic": true,
+  "dag_nodes": [
+    "m1",
+    "m2",
+    "m3",
+    "m4"
+  ],
+  "replay": {
+    "m1": {
+      "exit_code": 0,
+      "output": "m1 ok"
+    },
+    "m2": {
+      "exit_code": 0,
+      "output": "m2 ok"
+    },
+    "m3": {
+      "exit_code": 0,
+      "output": "m3 ok"
+    },
+    "m4": {
+      "exit_code": 0,
+      "output": "m4 ok"
+    }
+  },
+  "trace_rows": 5
+}

@@ -1,0 +1,349 @@
+diff --git a/environment/app/audit.py b/environment/app/audit.py
+index 3c6ce61..20c4541 100644
+--- a/environment/app/audit.py
++++ b/environment/app/audit.py
+@@ -1 +1,12 @@
+-"""V1 stub. Append-only audit trail arrives in the evolution."""
++
++"""Append-only audit trail with monotonic sequence numbers."""
++
++class AuditLog:
++    def __init__(self, clock):
++        self.clock = clock
++        self.entries = []
++    def record(self, action, tenant_id, subject=None):
++        entry = {"seq": len(self.entries) + 1, "ts": self.clock.now(),
++                 "action": action, "tenant_id": tenant_id, "subject": subject}
++        self.entries.append(entry)
++        return entry
+diff --git a/environment/app/auth.py b/environment/app/auth.py
+index a3127fa..d2a9453 100644
+--- a/environment/app/auth.py
++++ b/environment/app/auth.py
+@@ -1 +1,14 @@
+-"""V1 stub. Scoped hashed keys arrive in the evolution."""
++
++"""Scoped API key helpers. Digests only at rest, never plaintext."""
++import hashlib
++
++def digest_key(plaintext):
++    return hashlib.sha256(plaintext.encode("utf-8")).hexdigest()
++
++def parse_prefix(api_key):
++    if not isinstance(api_key, str):
++        return None
++    parts = api_key.split("_")
++    if len(parts) != 4 or parts[0] != "sk" or parts[1] != "live":
++        return None
++    return parts[2]
+diff --git a/environment/app/billing.py b/environment/app/billing.py
+index d0729d4..87d7a3d 100644
+--- a/environment/app/billing.py
++++ b/environment/app/billing.py
+@@ -1 +1,21 @@
+-"""V1 stub. Metered ledger and preview arrive in the evolution."""
++
++"""Append-only metered usage ledger and integer-cent tiered overage."""
++
++class UsageLedger:
++    """Events are only ever appended. Corrections would be new events."""
++    def __init__(self):
++        self.events = []
++    def append(self, tenant_id, doc_id, operation, ts):
++        event = {"seq": len(self.events) + 1, "tenant_id": tenant_id,
++                 "document_id": doc_id, "operation": operation, "ts": ts, "units": 1}
++        self.events.append(event)
++        return event
++    def count_for(self, tenant_id):
++        return sum(e["units"] for e in self.events if e["tenant_id"] == tenant_id)
++
++def tiered_overage_cents(overage_units):
++    """First 10 units at 50c, next 40 at 30c, remainder at 10c."""
++    first = min(overage_units, 10)
++    second = min(max(overage_units - 10, 0), 40)
++    rest = max(overage_units - 50, 0)
++    return first * 50 + second * 30 + rest * 10
+diff --git a/environment/app/documents.py b/environment/app/documents.py
+index 99a1286..1eb6edb 100644
+--- a/environment/app/documents.py
++++ b/environment/app/documents.py
+@@ -1 +1,3 @@
+-"""Document records live in service.py in V1."""
++"""Document ownership rules are enforced in service.py."""
++
++OPERATIONS = ("process", "ocr", "export")
+diff --git a/environment/app/service.py b/environment/app/service.py
+index e34f61b..364bca9 100644
+--- a/environment/app/service.py
++++ b/environment/app/service.py
+@@ -1,13 +1,31 @@
+ 
+-"""V1 baseline: tenant and document CRUD only.
+-
+-Known V1 limits, by design: no plan gating, no quota reservation, no scoped
+-keys, no metered ledger, and document lookup ignores tenant ownership.
+-The evolution task closes each of those fault modes without breaking CRUD.
++"""Evolved service: plan flags, atomic quotas, scoped rotating keys, ledger.
++
++Boundary invariants, held under retries and races:
++1. A quota unit is reserved exactly once per accepted job. The check, the
++   decrement, the ledger append and the idempotency record happen inside
++   one critical section, so no interleaving can overdraw a tenant.
++2. Plaintext API keys exist only in the issuance response. Storage holds a
++   SHA-256 digest, a public prefix, scopes and expiry metadata.
++3. Cross-tenant document access is indistinguishable from absence (404).
++4. Billing preview is a pure function of the append-only ledger and the
++   plan table, computed in integer cents. It never mutates state.
++Recovery: every fault returns a typed status with no partial write, so a
++caller may retry safely, with an idempotency key for process jobs.
+ """
++import hashlib
++import hmac
+ import itertools
++import secrets
++import threading
++
++from .audit import AuditLog
++from .auth import digest_key, parse_prefix
++from .billing import UsageLedger, tiered_overage_cents
+ from .tenants import PLANS, Response, VirtualClock
+ 
++SCOPE_FOR = {"read": "docs:read", "write": "docs:write", "billing": "billing:read"}
++
+ class Service:
+     def __init__(self, seed=416907, clock=None):
+         self.seed = seed
+@@ -15,42 +33,100 @@ class Service:
+         self.tenants = {}
+         self.documents = {}
+         self._ids = itertools.count(1)
+-        self.usage_events = []
+-        self.audit_log = []
++        self._lock = threading.RLock()
++        self.ledger = UsageLedger()
++        self.audit = AuditLog(self.clock)
+         self.api_keys = {}
++        self._idempotent = {}
++
++    @property
++    def usage_events(self):
++        return self.ledger.events
++
++    @property
++    def audit_log(self):
++        return self.audit.entries
+ 
+     def create_tenant(self, name, plan="free", quota_units=None, included_units=None):
+         if plan not in PLANS:
+             return Response(400, {"error": "unknown_plan"})
++        cfg = PLANS[plan]
+         tid = "ten_%04d" % next(self._ids)
+-        self.tenants[tid] = {"id": tid, "name": name, "plan": plan}
+-        return Response(201, dict(self.tenants[tid]))
++        self.tenants[tid] = {
++            "id": tid, "name": name, "plan": plan,
++            "quota_total": cfg["quota"] if quota_units is None else quota_units,
++            "quota_remaining": cfg["quota"] if quota_units is None else quota_units,
++            "included_units": cfg["included"] if included_units is None else included_units,
++        }
++        self.audit.record("tenant_created", tid)
++        return Response(201, self._tenant_view(self.tenants[tid]))
++
++    def _tenant_view(self, t):
++        return {"id": t["id"], "name": t["name"], "plan": t["plan"],
++                "quota_total": t["quota_total"], "quota_remaining": t["quota_remaining"],
++                "included_units": t["included_units"]}
+ 
+     def get_tenant(self, tenant_id):
+         t = self.tenants.get(tenant_id)
+         if t is None:
+             return Response(404, {"error": "tenant_not_found"})
+-        return Response(200, dict(t))
++        return Response(200, self._tenant_view(t))
++
++    def quota_remaining(self, tenant_id):
++        t = self.tenants.get(tenant_id)
++        return None if t is None else t["quota_remaining"]
++
++    def _authorize(self, tenant_id, api_key, need):
++        """Return an error Response, or None when the caller may proceed."""
++        if api_key is None:
++            return None
++        auth = self.authenticate(api_key)
++        if auth.status != 200:
++            return auth
++        if auth.body["tenant_id"] != tenant_id:
++            return Response(403, {"error": "key_tenant_mismatch"})
++        if SCOPE_FOR[need] not in auth.body["scopes"]:
++            return Response(403, {"error": "insufficient_scope", "need": SCOPE_FOR[need]})
++        return None
+ 
+     def create_document(self, tenant_id, title, body="", api_key=None):
+         if tenant_id not in self.tenants:
+             return Response(404, {"error": "tenant_not_found"})
++        err = self._authorize(tenant_id, api_key, "write")
++        if err:
++            return err
+         did = "doc_%04d" % next(self._ids)
+         self.documents[did] = {"id": did, "tenant_id": tenant_id, "title": title, "body": body}
++        self.audit.record("document_created", tenant_id, did)
+         return Response(201, dict(self.documents[did]))
+ 
+-    def get_document(self, tenant_id, doc_id, api_key=None):
++    def _owned(self, tenant_id, doc_id):
+         d = self.documents.get(doc_id)
++        if d is None or d["tenant_id"] != tenant_id:
++            return None
++        return d
++
++    def get_document(self, tenant_id, doc_id, api_key=None):
++        err = self._authorize(tenant_id, api_key, "read")
++        if err:
++            return err
++        d = self._owned(tenant_id, doc_id)
+         if d is None:
+             return Response(404, {"error": "document_not_found"})
+         return Response(200, dict(d))
+ 
+     def list_documents(self, tenant_id, api_key=None):
++        err = self._authorize(tenant_id, api_key, "read")
++        if err:
++            return err
+         docs = [dict(d) for d in self.documents.values() if d["tenant_id"] == tenant_id]
+         return Response(200, {"documents": docs, "count": len(docs)})
+ 
+     def update_document(self, tenant_id, doc_id, title=None, body=None, api_key=None):
+-        d = self.documents.get(doc_id)
++        err = self._authorize(tenant_id, api_key, "write")
++        if err:
++            return err
++        d = self._owned(tenant_id, doc_id)
+         if d is None:
+             return Response(404, {"error": "document_not_found"})
+         if title is not None:
+@@ -60,31 +136,113 @@ class Service:
+         return Response(200, dict(d))
+ 
+     def delete_document(self, tenant_id, doc_id, api_key=None):
+-        if doc_id not in self.documents:
++        err = self._authorize(tenant_id, api_key, "write")
++        if err:
++            return err
++        if self._owned(tenant_id, doc_id) is None:
+             return Response(404, {"error": "document_not_found"})
+         del self.documents[doc_id]
++        self.audit.record("document_deleted", tenant_id, doc_id)
+         return Response(200, {"deleted": doc_id})
+ 
+     def process_document(self, tenant_id, doc_id, operation="process", api_key=None, idempotency_key=None):
+-        d = self.documents.get(doc_id)
+-        if d is None:
++        err = self._authorize(tenant_id, api_key, "write")
++        if err:
++            return err
++        tenant = self.tenants.get(tenant_id)
++        if tenant is None:
++            return Response(404, {"error": "tenant_not_found"})
++        if self._owned(tenant_id, doc_id) is None:
+             return Response(404, {"error": "document_not_found"})
+-        return Response(200, {"id": doc_id, "operation": operation, "state": "done"})
++        if operation in ("ocr", "export") and not PLANS[tenant["plan"]][operation]:
++            return Response(403, {"error": "plan_feature_disabled", "feature": operation})
++        with self._lock:
++            if idempotency_key is not None and (tenant_id, idempotency_key) in self._idempotent:
++                prior = self._idempotent[(tenant_id, idempotency_key)]
++                return Response(prior.status, dict(prior.body),
++                                dict(prior.headers, **{"X-Idempotent-Replay": "true"}))
++            if tenant["quota_remaining"] <= 0:
++                return Response(429, {"error": "quota_exhausted"},
++                                {"X-Quota-Remaining": "0"})
++            tenant["quota_remaining"] -= 1
++            remaining = tenant["quota_remaining"]
++            self.ledger.append(tenant_id, doc_id, operation, self.clock.now())
++            self.audit.record("document_processed", tenant_id, doc_id)
++            resp = Response(200, {"id": doc_id, "operation": operation, "state": "done",
++                                  "quota_remaining": remaining},
++                            {"X-Quota-Remaining": str(remaining)})
++            if idempotency_key is not None:
++                self._idempotent[(tenant_id, idempotency_key)] = resp
++            return resp
+ 
+     def issue_api_key(self, tenant_id, scopes, ttl_seconds=None):
+-        return Response(501, {"error": "not_implemented"})
++        if tenant_id not in self.tenants:
++            return Response(404, {"error": "tenant_not_found"})
++        prefix = secrets.token_hex(4)
++        plaintext = "sk_live_" + prefix + "_" + secrets.token_hex(16)
++        record = {
++            "prefix": prefix, "tenant_id": tenant_id, "scopes": tuple(scopes),
++            "digest": digest_key(plaintext),
++            "expires_at": None if ttl_seconds is None else self.clock.now() + ttl_seconds,
++            "grace_until": None, "revoked": False,
++        }
++        self.api_keys[prefix] = record
++        self.audit.record("api_key_issued", tenant_id, prefix)
++        return Response(201, {"api_key": plaintext, "prefix": prefix,
++                              "scopes": list(scopes), "expires_at": record["expires_at"]})
+ 
+     def authenticate(self, api_key):
+-        return Response(501, {"error": "not_implemented"})
++        prefix = parse_prefix(api_key)
++        record = self.api_keys.get(prefix) if prefix else None
++        if record is None or record["revoked"]:
++            return Response(401, {"error": "invalid_key"})
++        if not hmac.compare_digest(record["digest"], digest_key(api_key)):
++            return Response(401, {"error": "invalid_key"})
++        now = self.clock.now()
++        if record["expires_at"] is not None and now >= record["expires_at"]:
++            return Response(401, {"error": "key_expired"})
++        if record["grace_until"] is not None and now > record["grace_until"]:
++            return Response(401, {"error": "key_rotated_out"})
++        return Response(200, {"tenant_id": record["tenant_id"],
++                              "scopes": list(record["scopes"]), "prefix": prefix})
+ 
+     def rotate_api_key(self, tenant_id, prefix, grace_seconds=3600):
+-        return Response(501, {"error": "not_implemented"})
++        record = self.api_keys.get(prefix)
++        if record is None or record["tenant_id"] != tenant_id:
++            return Response(404, {"error": "key_not_found"})
++        issued = self.issue_api_key(tenant_id, list(record["scopes"]))
++        if issued.status != 201:
++            return issued
++        record["grace_until"] = self.clock.now() + grace_seconds
++        self.audit.record("api_key_rotated", tenant_id, prefix)
++        body = dict(issued.body)
++        body["rotated_from"] = prefix
++        body["grace_until"] = record["grace_until"]
++        return Response(201, body)
+ 
+     def revoke_api_key(self, prefix):
+-        return Response(501, {"error": "not_implemented"})
++        record = self.api_keys.get(prefix)
++        if record is None:
++            return Response(404, {"error": "key_not_found"})
++        record["revoked"] = True
++        self.audit.record("api_key_revoked", record["tenant_id"], prefix)
++        return Response(200, {"revoked": prefix})
+ 
+     def billing_preview(self, tenant_id, api_key=None):
+-        return Response(501, {"error": "not_implemented"})
+-
+-    def quota_remaining(self, tenant_id):
+-        return None
++        err = self._authorize(tenant_id, api_key, "billing")
++        if err:
++            return err
++        tenant = self.tenants.get(tenant_id)
++        if tenant is None:
++            return Response(404, {"error": "tenant_not_found"})
++        usage = self.ledger.count_for(tenant_id)
++        included = tenant["included_units"]
++        overage = max(0, usage - included)
++        overage_cents = tiered_overage_cents(overage)
++        base = PLANS[tenant["plan"]]["base_cents"]
++        return Response(200, {
++            "tenant_id": tenant_id, "plan": tenant["plan"], "usage_units": usage,
++            "included_units": included, "overage_units": overage,
++            "overage_cents": overage_cents, "base_cents": base,
++            "total_cents": base + overage_cents,
++        })

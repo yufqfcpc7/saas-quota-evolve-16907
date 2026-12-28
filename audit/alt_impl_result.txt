@@ -1,0 +1,32 @@
+exit_code=0
+test_dual_key_rotation_grace_then_cutoff (tests.test_outputs.TestApiKeys.test_dual_key_rotation_grace_then_cutoff) ... ok
+test_issue_stores_digest_only (tests.test_outputs.TestApiKeys.test_issue_stores_digest_only) ... ok
+test_key_of_other_tenant_rejected (tests.test_outputs.TestApiKeys.test_key_of_other_tenant_rejected) ... ok
+test_revoke_and_unknown_prefix (tests.test_outputs.TestApiKeys.test_revoke_and_unknown_prefix) ... ok
+test_scopes_enforced (tests.test_outputs.TestApiKeys.test_scopes_enforced) ... ok
+test_ttl_expiry_with_virtual_clock (tests.test_outputs.TestApiKeys.test_ttl_expiry_with_virtual_clock) ... ok
+test_audit_trail_records_key_and_process_events (tests.test_outputs.TestBilling.test_audit_trail_records_key_and_process_events) ... ok
+test_preview_is_pure_and_ledger_append_only (tests.test_outputs.TestBilling.test_preview_is_pure_and_ledger_append_only) ... ok
+test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base) ... ok
+test_preview_tiered_overage_exact_cents (tests.test_outputs.TestBilling.test_preview_tiered_overage_exact_cents) ... ok
+test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units) ... ok
+test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404) ... ok
+test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export) ... ok
+test_pro_plan_allows_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_pro_plan_allows_ocr_and_export) ... ok
+test_failed_process_writes_nothing (tests.test_outputs.TestQuota.test_failed_process_writes_nothing) ... ok
+test_idempotent_retry_charges_once (tests.test_outputs.TestQuota.test_idempotent_retry_charges_once) ... ok
+test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global) ... ok
+test_sixteen_parallel_on_five_units (tests.test_outputs.TestQuota.test_sixteen_parallel_on_five_units) ... ok
+test_crud_round_trip (tests.test_outputs.TestV1Parity.test_crud_round_trip) ... ok
+test_seed_is_deterministic (tests.test_outputs.TestV1Parity.test_seed_is_deterministic) ... ok
+test_unknown_plan_and_tenant (tests.test_outputs.TestV1Parity.test_unknown_plan_and_tenant) ... ok
+test_app_does_not_read_tests_or_solution (tests.test_anti_cheat.TestAntiCheat.test_app_does_not_read_tests_or_solution) ... ok
+test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers) ... ok
+test_no_network_or_process_egress_in_app (tests.test_anti_cheat.TestAntiCheat.test_no_network_or_process_egress_in_app) ... ok
+test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest) ... ok
+test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.014s
+
+OK

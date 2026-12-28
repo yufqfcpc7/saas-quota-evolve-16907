@@ -1,0 +1,32 @@
+exit_code=0
+quota_allows_one_extra: killed
+quota_never_decrements: killed
+quota_decrements_two: killed
+remaining_header_off_by_one: killed
+exhausted_returns_200: killed
+plan_gate_removed: killed
+plan_gate_returns_200: killed
+free_plan_gets_ocr: killed
+isolation_check_removed: killed
+scope_check_removed: killed
+key_tenant_check_removed: killed
+plaintext_key_stored: killed
+weak_digest_md5: killed
+digest_compare_removed: killed
+expiry_check_removed: killed
+rotation_grace_ignored: killed
+revoke_is_noop: killed
+idempotency_removed: killed
+ledger_append_removed: killed
+ledger_counts_double: killed
+tier1_price_wrong: killed
+tier2_price_wrong: killed
+tier3_price_wrong: killed
+tier_boundary_wrong: killed
+included_units_ignored: killed
+base_price_wrong: killed
+delete_is_noop: killed
+update_is_noop: killed
+clock_never_advances: killed
+audit_process_event_dropped: killed
+mutants_killed=30/30 kill_rate=1.0000 duration_seconds=2.70
