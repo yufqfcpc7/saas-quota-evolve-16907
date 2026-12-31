@@ -1,0 +1,67 @@
+# Live Docker Verification Proof (#16907 V3.0.0)
+
+- Static AST Reachability: {'pkg': 'app', 'entries': ['cli', 'http_service', 'service', 'tenants'], 'total_modules': 25, 'reachable_count': 25, 'orphans': []}
+- Exact Duplicate Code/SQL Files: 0
+- Compose Services: ['db', 'cache', 'api', 'solve', 'verify'] (valid=True, drivers_match=True)
+- Patch Divergence (`reference.patch` vs `alt_impl.patch`): SequenceMatcher = 0.122
+- Solve Container Isolation: True
+
+## NOP (Untouched Starter)
+- runner: live_docker_compose
+- verify_rc: 1
+- tail:
+1).status, 429)
+AssertionError: 200 != 429
+
+======================================================================
+FAIL: test_sixteen_parallel_on_five_units (test_outputs.TestQuota.test_sixteen_parallel_on_five_units)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_outputs.py", line 95, in test_sixteen_parallel_on_five_units
+    self.assertEqual(len(ok), 5)
+AssertionError: 16 != 5
+
+----------------------------------------------------------------------
+Ran 47 tests in 14.185s
+
+FAILED (failures=18, errors=12)
+
+## Oracle Reference Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- live_pg_proof:
+5
+416
+- live_redis_proof:
+245
+total_commands_processed:3634
+keyspace_hits:44
+keyspace_misses:1
+- tail:
+potent_retry_charges_once) ... ok
+test_quota_is_per_tenant_not_global (test_outputs.TestQuota.test_quota_is_per_tenant_not_global) ... ok
+test_sixteen_parallel_on_five_units (test_outputs.TestQuota.test_sixteen_parallel_on_five_units) ... ok
+test_crud_round_trip (test_outputs.TestV1Parity.test_crud_round_trip) ... ok
+test_seed_is_deterministic (test_outputs.TestV1Parity.test_seed_is_deterministic) ... ok
+test_unknown_plan_and_tenant (test_outputs.TestV1Parity.test_unknown_plan_and_tenant) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 31.490s
+
+OK
+
+## Alternative Independent Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- tail:
+potent_retry_charges_once) ... ok
+test_quota_is_per_tenant_not_global (test_outputs.TestQuota.test_quota_is_per_tenant_not_global) ... ok
+test_sixteen_parallel_on_five_units (test_outputs.TestQuota.test_sixteen_parallel_on_five_units) ... ok
+test_crud_round_trip (test_outputs.TestV1Parity.test_crud_round_trip) ... ok
+test_seed_is_deterministic (test_outputs.TestV1Parity.test_seed_is_deterministic) ... ok
+test_unknown_plan_and_tenant (test_outputs.TestV1Parity.test_unknown_plan_and_tenant) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 61.988s
+
+OK

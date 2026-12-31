@@ -1,5 +1,5 @@
 result=clean
-files_scanned=89
+files_scanned=94
 src_files=27
 src_bytes=100746
 duplicate_line_rate=0.1983

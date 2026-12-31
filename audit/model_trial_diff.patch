@@ -1,0 +1,341 @@
+diff --git a/environment/app/billing.py b/environment/app/billing.py
+index d72bcec..41ef4f8 100644
+--- a/environment/app/billing.py
++++ b/environment/app/billing.py
+@@ -9,7 +9,11 @@ import threading
+ 
+ from .tenants import base_cents
+ 
+-FLAT_OVERAGE_CENTS = 50
++OVERAGE_TIERS = (
++    (10, 50),
++    (40, 30),
++    (None, 10),
++)
+ 
+ 
+ class UsageLedger:
+@@ -61,10 +65,22 @@ def overage_units(usage, included):
+     return max(0, int(usage) - int(included))
+ 
+ 
++def tiered_overage_cents(overage):
++    remaining = max(0, int(overage))
++    total = 0
++    for limit, rate in OVERAGE_TIERS:
++        if remaining <= 0:
++            break
++        take = remaining if limit is None else min(remaining, limit)
++        total += take * rate
++        remaining -= take
++    return int(total)
++
++
+ def preview_snapshot(tenant, usage):
+     included = int(tenant.get("included_units", 0))
+     overage = overage_units(usage, included)
+-    overage_cents = overage * FLAT_OVERAGE_CENTS
++    overage_cents = tiered_overage_cents(overage)
+     base = base_cents(tenant.get("plan"))
+     return {
+         "tenant_id": tenant["id"],
+diff --git a/environment/app/documents.py b/environment/app/documents.py
+index 83ad73c..c0539ae 100644
+--- a/environment/app/documents.py
++++ b/environment/app/documents.py
+@@ -27,6 +27,10 @@ class DocumentStore:
+     def __init__(self, records):
+         self.records = records
+         self._by_tenant = {}
++        for doc_id, record in list(self.records.items()):
++            tenant_id = record.get("tenant_id")
++            if tenant_id is not None:
++                self._by_tenant.setdefault(tenant_id, set()).add(doc_id)
+ 
+     def add(self, record):
+         self.records[record["id"]] = record
+@@ -39,10 +43,19 @@ class DocumentStore:
+             return None
+         return self.records.get(document_id)
+ 
++    def get_for_tenant(self, tenant_id, document_id):
++        if not isinstance(tenant_id, str) or not isinstance(document_id, str):
++            return None
++        record = self.records.get(document_id)
++        if record is None or record.get("tenant_id") != tenant_id:
++            return None
++        return record
++
+     def list_for_tenant(self, tenant_id):
+         ids = self._by_tenant.get(tenant_id, set())
+         rows = [self.records[doc_id] for doc_id in ids
+-                if doc_id in self.records]
++                if doc_id in self.records
++                and self.records[doc_id].get("tenant_id") == tenant_id]
+         rows.sort(key=lambda row: (row.get("created_at", 0), row["id"]))
+         return rows
+ 
+@@ -65,6 +78,12 @@ class DocumentStore:
+             bucket.discard(document_id)
+         return record
+ 
++    def remove_for_tenant(self, tenant_id, document_id):
++        record = self.get_for_tenant(tenant_id, document_id)
++        if record is None:
++            return None
++        return self.remove(document_id)
++
+     def count(self):
+         return len(self.records)
+ 
+diff --git a/environment/app/http_api.py b/environment/app/http_api.py
+index 7cd8dd6..8cc9c1c 100644
+--- a/environment/app/http_api.py
++++ b/environment/app/http_api.py
+@@ -6,6 +6,8 @@ so a behaviour change in the core is reflected on the wire without
+ touching socket code.
+ """
+ 
++from urllib.parse import parse_qs, urlsplit
++
+ from .errors import error_body
+ from .serialization import decode_bearer, header_lookup, split_route
+ 
+@@ -21,6 +23,13 @@ class HttpApi:
+     def _api_key(self, headers, body):
+         return decode_bearer(headers) or body.get("api_key")
+ 
++    def _query_params(self, path):
++        raw_query = urlsplit(path or "").query
++        if not raw_query:
++            return {}
++        parsed = parse_qs(raw_query, keep_blank_values=False)
++        return {k: v[-1] for k, v in parsed.items() if v}
++
+     def _respond(self, response):
+         return response.status, dict(response.headers), dict(response.body)
+ 
+@@ -29,6 +38,7 @@ class HttpApi:
+         headers = headers or {}
+         body = body or {}
+         segments = split_route(path)
++        query = self._query_params(path)
+ 
+         if method == "GET" and segments == ["health"]:
+             return self._respond(self.service.health())
+@@ -46,14 +56,46 @@ class HttpApi:
+                 quota_units=body.get("quota_units"),
+                 included_units=body.get("included_units")))
+ 
++        if method == "GET" and len(rest) == 2 and rest[0] == "tenants":
++            if hasattr(self.service, "get_tenant"):
++                return self._respond(self.service.get_tenant(rest[1]))
++
+         if method == "POST" and rest == ["documents"]:
+             return self._respond(self.service.create_document(
+                 tenant_id, body.get("title"), body.get("body", ""),
+                 api_key=api_key))
+ 
+-        if method == "GET" and len(rest) == 2 and rest[0] == "documents":
+-            return self._respond(self.service.get_document(
+-                tenant_id, rest[1], api_key=api_key))
++        if method == "GET" and rest == ["documents"]:
++            kwargs = {"api_key": api_key}
++            limit = query.get("limit", body.get("limit"))
++            offset = query.get("offset", body.get("offset"))
++            cursor = query.get("cursor", body.get("cursor"))
++            if limit is not None:
++                kwargs["limit"] = limit
++            if offset is not None:
++                kwargs["offset"] = offset
++            if cursor is not None:
++                kwargs["cursor"] = cursor
++            try:
++                return self._respond(
++                    self.service.list_documents(tenant_id, **kwargs))
++            except TypeError:
++                return self._respond(
++                    self.service.list_documents(tenant_id, api_key=api_key))
++
++        if len(rest) == 2 and rest[0] == "documents":
++            doc_id = rest[1]
++            if method == "GET":
++                return self._respond(self.service.get_document(
++                    tenant_id, doc_id, api_key=api_key))
++            if method in ("PUT", "PATCH"):
++                return self._respond(self.service.update_document(
++                    tenant_id, doc_id,
++                    title=body.get("title"), body=body.get("body"),
++                    api_key=api_key))
++            if method == "DELETE":
++                return self._respond(self.service.delete_document(
++                    tenant_id, doc_id, api_key=api_key))
+ 
+         if (method == "POST" and len(rest) == 3
+                 and rest[0] == "documents" and rest[2] == "process"):
+@@ -65,6 +107,55 @@ class HttpApi:
+                 operation=body.get("operation", "process"),
+                 api_key=api_key, idempotency_key=idempotency_key))
+ 
++        if method == "GET" and rest == ["billing", "preview"]:
++            return self._respond(self.service.billing_preview(
++                tenant_id, api_key=api_key))
++
++        if method == "POST" and rest == ["api-keys"]:
++            kwargs = {}
++            if "scopes" in body:
++                kwargs["scopes"] = body.get("scopes")
++            if "ttl_seconds" in body or "ttl" in body:
++                ttl_val = body.get("ttl_seconds", body.get("ttl"))
++                kwargs["ttl_seconds"] = ttl_val
++            if "name" in body or "label" in body:
++                label_val = body.get("name", body.get("label"))
++                if hasattr(self.service, "issue_api_key"):
++                    pass
++            fn = getattr(self.service, "create_api_key", None) or getattr(
++                self.service, "issue_api_key", None)
++            if fn is not None:
++                try:
++                    return self._respond(fn(
++                        tenant_id,
++                        scopes=body.get("scopes"),
++                        ttl_seconds=body.get("ttl_seconds", body.get("ttl"))))
++                except TypeError:
++                    return self._respond(fn(
++                        tenant_id,
++                        scopes=body.get("scopes")))
++
++        if (method == "POST" and len(rest) == 3
++                and rest[0] == "api-keys" and rest[2] == "rotate"):
++            fn = getattr(self.service, "rotate_api_key", None)
++            if fn is not None:
++                grace = body.get("grace_seconds", body.get("grace"))
++                ttl_val = body.get("ttl_seconds", body.get("ttl"))
++                try:
++                    return self._respond(fn(
++                        tenant_id, rest[1],
++                        grace_seconds=grace, ttl_seconds=ttl_val))
++                except TypeError:
++                    return self._respond(fn(tenant_id, rest[1]))
++
++        if ((method == "POST" and len(rest) == 3
++             and rest[0] == "api-keys" and rest[2] == "revoke")
++                or (method == "DELETE" and len(rest) == 2
++                    and rest[0] == "api-keys")):
++            fn = getattr(self.service, "revoke_api_key", None)
++            if fn is not None:
++                return self._respond(fn(tenant_id, rest[1]))
++
+         return 404, {}, error_body("route_not_found")
+ 
+     def routes(self):
+@@ -72,6 +163,15 @@ class HttpApi:
+             "GET /health",
+             "POST /api/v1/tenants",
+             "POST /api/v1/documents",
++            "GET /api/v1/documents",
+             "GET /api/v1/documents/{id}",
++            "PATCH /api/v1/documents/{id}",
++            "PUT /api/v1/documents/{id}",
++            "DELETE /api/v1/documents/{id}",
+             "POST /api/v1/documents/{id}/process",
++            "GET /api/v1/billing/preview",
++            "POST /api/v1/api-keys",
++            "POST /api/v1/api-keys/{prefix}/rotate",
++            "POST /api/v1/api-keys/{prefix}/revoke",
++            "DELETE /api/v1/api-keys/{prefix}",
+         ]
+diff --git a/environment/app/tenants.py b/environment/app/tenants.py
+index 6b22891..462197e 100644
+--- a/environment/app/tenants.py
++++ b/environment/app/tenants.py
+@@ -6,6 +6,7 @@ instead of raising for an expected domain fault, which keeps failure
+ isolation at the service boundary and makes replay handling explicit.
+ """
+ 
++import threading
+ import time
+ from collections import namedtuple
+ 
+@@ -16,7 +17,7 @@ PLANS = {
+     "free": {"ocr": False, "export": False, "quota": 5,
+              "included": 5, "base_cents": 0},
+     "pro": {"ocr": True, "export": True, "quota": 100,
+-            "included": 5, "base_cents": 4900},
++            "included": 50, "base_cents": 4900},
+     "enterprise": {"ocr": True, "export": True, "quota": 10000,
+                    "included": 500, "base_cents": 19900},
+ }
+@@ -76,7 +77,9 @@ def plan_spec(plan):
+ 
+ 
+ def plan_allows(plan, feature):
+-    spec = PLANS.get(plan) or {}
++    if not known_plan(plan) or feature not in OPERATIONS:
++        return False
++    spec = PLANS[plan]
+     if feature == "process":
+         return True
+     return bool(spec.get(feature, False))
+@@ -111,14 +114,21 @@ def tenant_public(record):
+ class TenantRegistry:
+     """In process tenant index backed by the repository dictionary."""
+ 
+-    def __init__(self, records):
++    def __init__(self, records, lock=None):
+         self.records = records
+         self._by_name = {}
++        self._lock = lock or threading.RLock()
++        for tenant_id in sorted(self.records):
++            record = self.records[tenant_id]
++            name = record.get("name")
++            if name is not None:
++                self._by_name.setdefault(name, []).append(tenant_id)
+ 
+     def add(self, record):
+-        self.records[record["id"]] = record
+-        self._by_name.setdefault(record["name"], []).append(record["id"])
+-        return record
++        with self._lock:
++            self.records[record["id"]] = record
++            self._by_name.setdefault(record["name"], []).append(record["id"])
++            return record
+ 
+     def get(self, tenant_id):
+         if not isinstance(tenant_id, str):
+@@ -128,6 +138,35 @@ class TenantRegistry:
+     def exists(self, tenant_id):
+         return self.get(tenant_id) is not None
+ 
++    def reserve_quota(self, tenant_id, units=1):
++        amount = int(units)
++        if amount < 0:
++            raise ValueError("quota reservation cannot be negative")
++        with self._lock:
++            record = self.get(tenant_id)
++            if record is None:
++                return False, None
++            remaining = int(record.get("quota_remaining", 0))
++            if remaining < amount:
++                return False, remaining
++            new_remaining = remaining - amount
++            record["quota_remaining"] = new_remaining
++            return True, new_remaining
++
++    def refund_quota(self, tenant_id, units=1):
++        amount = int(units)
++        if amount < 0:
++            raise ValueError("quota refund cannot be negative")
++        with self._lock:
++            record = self.get(tenant_id)
++            if record is None:
++                return None
++            total = int(record.get("quota_total", 0))
++            remaining = int(record.get("quota_remaining", 0))
++            new_remaining = min(total, remaining + amount) if total > 0 else remaining + amount
++            record["quota_remaining"] = new_remaining
++            return new_remaining
++
+     def all(self):
+         return [self.records[key] for key in sorted(self.records)]
+ 
