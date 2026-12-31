@@ -1,7 +1,8 @@
 {
-  "capability": "SHA-256 digest storage, scope and tenant checks, VirtualClock TTL, dual-key grace then cutoff, revocation.",
+  "capability": "SHA-256 digests, scopes, VirtualClock expiry and grace",
+  "checkpoint": "checkpoints/m3",
   "milestone": "m3",
   "replay": "audit/verify_milestones.py",
   "seed": 416907,
-  "title": "Scoped rotating keys"
+  "title": "Hashed scoped keys, TTL, dual key rotation"
 }

@@ -1,5 +1,5 @@
-# Checkpoint m2: Flags, isolation, quota
+# Checkpoint m2: Plan flags, tenant isolation, atomic quota
 
-Free plan 403 on OCR and export, cross-tenant 404, atomic reservation with X-Quota-Remaining and idempotent replay.
+Capability: 403 plan gate, 404 cross tenant, quota race.
 
-Replay: python3 audit/verify_milestones.py probes this capability behaviorally (in isolation against the committed baseline, later milestones against the reference patch in a throwaway copy).
+Run checkpoints/m2/verify.sh from the repository root. The script sets PYTHONDONTWRITEBYTECODE, runs python3 -B, redirects output to a temporary file, checks the exit code explicitly, and runs the compliance scan with a temporary output directory so the audited tree stays clean.

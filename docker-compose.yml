@@ -1,17 +1,136 @@
 services:
-  solve:
-    build: .
-    network_mode: none
-    mem_limit: 1536m
-    cpus: 2.0
-    volumes:
-      - ./environment:/workspace/environment
-    command: ["python3", "-c", "import sys; sys.path.insert(0, 'environment'); from app.service import Service; print('solve workspace ready')"]
   db:
-    image: postgres:16-alpine
+    image: postgres:16.4-alpine
     environment:
       POSTGRES_DB: saas_lab
       POSTGRES_USER: saas_lab
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_PASSWORD: saas_lab
     volumes:
-      - ./environment/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saas_lab -d saas_lab"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+  cache:
+    image: redis:7.2.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - cache_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    volumes:
+      - ./environment:/workspace/environment:ro
+    environment:
+      PYTHONPATH: /workspace/environment
+      PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: saas_lab
+      PGUSER: saas_lab
+      PGPASSWORD: saas_lab
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_HOST: 0.0.0.0
+      API_PORT: "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    command: ["python3", "-B", "-m", "app", "serve"]
+  solve:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    volumes:
+      - ./environment:/workspace/environment:ro
+    environment:
+      PYTHONPATH: /workspace/environment
+      PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: saas_lab
+      PGUSER: saas_lab
+      PGPASSWORD: saas_lab
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    networks:
+      - backend
+    command: ["python3", "-B", "-m", "app", "exercise"]
+  verify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    volumes:
+      - ./environment:/workspace/environment:ro
+      - ./tests:/workspace/tests:ro
+      - ./db:/workspace/db:ro
+      - ./fixtures:/workspace/fixtures:ro
+      - ./instruction.md:/workspace/instruction.md:ro
+      - ./README.md:/workspace/README.md:ro
+      - ./task.yaml:/workspace/task.yaml:ro
+      - ./docker-compose.yml:/workspace/docker-compose.yml:ro
+      - ./Dockerfile:/workspace/Dockerfile:ro
+      - ./requirements.lock:/workspace/requirements.lock:ro
+      - ./LICENSE_AND_PROVENANCE.md:/workspace/LICENSE_AND_PROVENANCE.md:ro
+      - ./LICENSE:/workspace/LICENSE:ro
+    environment:
+      PYTHONPATH: /workspace/environment:/workspace
+      PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: saas_lab
+      PGUSER: saas_lab
+      PGPASSWORD: saas_lab
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_BASE_URL: http://api:8080
+      REQUIRE_LIVE_INFRA: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+    command: ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"]
+networks:
+  backend:
+    driver: bridge
+    internal: true
+volumes:
+  db_data:
+  cache_data:

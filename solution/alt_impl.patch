@@ -1,432 +1,588 @@
-diff --git a/environment/app/audit.py b/environment/app/audit.py
-index 3c6ce61..20c4541 100644
---- a/environment/app/audit.py
-+++ b/environment/app/audit.py
-@@ -1 +1,12 @@
--"""V1 stub. Append-only audit trail arrives in the evolution."""
-+
-+"""Append-only audit trail with monotonic sequence numbers."""
-+
-+class AuditLog:
-+    def __init__(self, clock):
-+        self.clock = clock
-+        self.entries = []
-+    def record(self, action, tenant_id, subject=None):
-+        entry = {"seq": len(self.entries) + 1, "ts": self.clock.now(),
-+                 "action": action, "tenant_id": tenant_id, "subject": subject}
-+        self.entries.append(entry)
-+        return entry
-diff --git a/environment/app/auth.py b/environment/app/auth.py
-index a3127fa..f8ebcf9 100644
---- a/environment/app/auth.py
-+++ b/environment/app/auth.py
-@@ -1 +1,14 @@
--"""V1 stub. Scoped hashed keys arrive in the evolution."""
-+
-+"""Scoped API key helpers. Digests only at rest, never plaintext."""
-+import hashlib
-+
-+def digest_key(plaintext):
-+    return hashlib.sha256(plaintext.encode("utf-8")).hexdigest()
-+
-+def parse_prefix(api_key):
-+    if not isinstance(api_key, str):
-+        return None
-+    parts = api_key.split("_")
-+    if len(parts) != 4 or parts[0] != "tk" or parts[1] != "live":
-+        return None
-+    return parts[2]
-diff --git a/environment/app/billing.py b/environment/app/billing.py
-index d0729d4..87d7a3d 100644
---- a/environment/app/billing.py
-+++ b/environment/app/billing.py
-@@ -1 +1,21 @@
--"""V1 stub. Metered ledger and preview arrive in the evolution."""
-+
-+"""Append-only metered usage ledger and integer-cent tiered overage."""
-+
-+class UsageLedger:
-+    """Events are only ever appended. Corrections would be new events."""
-+    def __init__(self):
-+        self.events = []
-+    def append(self, tenant_id, doc_id, operation, ts):
-+        event = {"seq": len(self.events) + 1, "tenant_id": tenant_id,
-+                 "document_id": doc_id, "operation": operation, "ts": ts, "units": 1}
-+        self.events.append(event)
-+        return event
-+    def count_for(self, tenant_id):
-+        return sum(e["units"] for e in self.events if e["tenant_id"] == tenant_id)
-+
-+def tiered_overage_cents(overage_units):
-+    """First 10 units at 50c, next 40 at 30c, remainder at 10c."""
-+    first = min(overage_units, 10)
-+    second = min(max(overage_units - 10, 0), 40)
-+    rest = max(overage_units - 50, 0)
-+    return first * 50 + second * 30 + rest * 10
-diff --git a/environment/app/documents.py b/environment/app/documents.py
-index 99a1286..1eb6edb 100644
---- a/environment/app/documents.py
-+++ b/environment/app/documents.py
-@@ -1 +1,3 @@
--"""Document records live in service.py in V1."""
-+"""Document ownership rules are enforced in service.py."""
-+
-+OPERATIONS = ("process", "ocr", "export")
-diff --git a/environment/app/http_api.py b/environment/app/http_api.py
-index 39d4598..c9567be 100644
 --- a/environment/app/http_api.py
 +++ b/environment/app/http_api.py
-@@ -1,8 +1,69 @@
--"""V1 stub. The HTTP route layer arrives in the evolution."""
-+"""Alternate HTTP route layer: table-driven dispatch, same contract.
+@@ -6,13 +6,40 @@
+ touching socket code.
+ """
+ 
++import re
 +
-+Routes are declared as (method, pattern, handler name) rows and matched
-+segment by segment, which keeps adding a route a one-line change. The
-+wire contract is identical to the reference: X-Tenant-Id carries the
-+tenant, Authorization carries the bearer key, and quota state returns
-+in X-Quota-Remaining.
-+"""
-+
-+ROUTES = [
-+    ("POST", ("api", "v1", "tenants"), "create_tenant"),
-+    ("POST", ("api", "v1", "documents"), "create_document"),
-+    ("GET", ("api", "v1", "documents", "{id}"), "get_document"),
-+    ("POST", ("api", "v1", "documents", "{id}", "process"), "process_document"),
-+    ("GET", ("api", "v1", "billing", "preview"), "billing_preview"),
-+    ("POST", ("api", "v1", "api-keys"), "issue_api_key"),
-+]
+ from .errors import error_body
+-from .serialization import decode_bearer, header_lookup, split_route
++from .serialization import decode_bearer, header_lookup
+ 
  
  class HttpApi:
++    """Regex route table dispatch, rebuilt on each service binding."""
++
      def __init__(self, service):
          self.service = service
++        self._routes = [
++            ("GET", re.compile(r"^/health$"), self._health),
++            ("POST", re.compile(r"^/api/v1/tenants$"), self._create_tenant),
++            ("GET", re.compile(r"^/api/v1/documents$"), self._list_docs),
++            ("POST", re.compile(r"^/api/v1/documents$"), self._create_doc),
++            ("GET", re.compile(r"^/api/v1/documents/([^/]+)$"),
++             self._get_doc),
++            ("PUT", re.compile(r"^/api/v1/documents/([^/]+)$"),
++             self._update_doc),
++            ("PATCH", re.compile(r"^/api/v1/documents/([^/]+)$"),
++             self._update_doc),
++            ("DELETE", re.compile(r"^/api/v1/documents/([^/]+)$"),
++             self._delete_doc),
++            ("POST", re.compile(r"^/api/v1/documents/([^/]+)/process$"),
++             self._process_doc),
++            ("GET", re.compile(r"^/api/v1/billing/preview$"),
++             self._preview),
++            ("POST", re.compile(r"^/api/v1/api-keys$"), self._issue_key),
++            ("POST", re.compile(r"^/api/v1/api-keys/([^/]+)/rotate$"),
++             self._rotate_key),
++            ("DELETE", re.compile(r"^/api/v1/api-keys/([^/]+)$"),
++             self._revoke_key),
++        ]
  
-+    def _match(self, method, parts):
-+        for route_method, pattern, name in ROUTES:
-+            if route_method != method or len(pattern) != len(parts):
-+                continue
-+            captured = {}
-+            for want, got in zip(pattern, parts):
-+                if want == "{id}":
-+                    captured["id"] = got
-+                elif want != got:
-+                    break
-+            else:
-+                return name, captured
-+        return None, {}
-+
+     def _tenant_id(self, headers, body):
+         return (header_lookup(headers, "X-Tenant-Id")
+@@ -25,53 +52,97 @@
+         return response.status, dict(response.headers), dict(response.body)
+ 
      def handle(self, method, path, headers=None, body=None):
--        return 501, {}, {"error": "not_implemented"}
-+        headers = headers or {}
-+        body = body or {}
-+        tenant_id = headers.get("X-Tenant-Id")
-+        auth = headers.get("Authorization", "")
-+        api_key = auth[7:] if auth.startswith("Bearer ") else None
-+        parts = tuple(p for p in path.split("/") if p)
-+        name, captured = self._match(method, parts)
-+        svc = self.service
-+        if name == "create_tenant":
-+            resp = svc.create_tenant(body.get("name", ""), plan=body.get("plan", "free"),
-+                                     quota_units=body.get("quota_units"),
-+                                     included_units=body.get("included_units"))
-+        elif name == "create_document":
-+            resp = svc.create_document(tenant_id, body.get("title", ""),
-+                                       body.get("body", ""), api_key=api_key)
-+        elif name == "get_document":
-+            resp = svc.get_document(tenant_id, captured["id"], api_key=api_key)
-+        elif name == "process_document":
-+            resp = svc.process_document(tenant_id, captured["id"],
-+                                        operation=body.get("operation", "process"),
-+                                        api_key=api_key,
-+                                        idempotency_key=body.get("idempotency_key"))
-+        elif name == "billing_preview":
-+            resp = svc.billing_preview(tenant_id, api_key=api_key)
-+        elif name == "issue_api_key":
-+            resp = svc.issue_api_key(tenant_id, body.get("scopes", []),
-+                                     ttl_seconds=body.get("ttl_seconds"))
-+        else:
-+            return 404, {}, {"error": "route_not_found"}
-+        out_headers = dict(resp.headers)
-+        out_headers["Content-Type"] = "application/json"
-+        return resp.status, out_headers, resp.body
-diff --git a/environment/app/service.py b/environment/app/service.py
-index e34f61b..f6ced4a 100644
+-        method = (method or "GET").upper()
++        verb = (method or "GET").upper()
+         headers = headers or {}
+         body = body or {}
+-        segments = split_route(path)
++        context = {"tenant_id": self._tenant_id(headers, body),
++                   "api_key": self._api_key(headers, body),
++                   "headers": headers, "body": body}
++        for route_method, pattern, handler in self._routes:
++            if route_method != verb:
++                continue
++            match = pattern.match(path or "/")
++            if match:
++                return handler(context, *match.groups())
++        return 404, {}, error_body("route_not_found")
+ 
+-        if method == "GET" and segments == ["health"]:
+-            return self._respond(self.service.health())
++    def _health(self, context):
++        return self._respond(self.service.health())
+ 
+-        if segments[:2] != ["api", "v1"]:
+-            return 404, {}, error_body("route_not_found")
++    def _create_tenant(self, context):
++        body = context["body"]
++        return self._respond(self.service.create_tenant(
++            body.get("name"), plan=body.get("plan", "free"),
++            quota_units=body.get("quota_units"),
++            included_units=body.get("included_units")))
+ 
+-        rest = segments[2:]
+-        tenant_id = self._tenant_id(headers, body)
+-        api_key = self._api_key(headers, body)
++    def _list_docs(self, context):
++        return self._respond(self.service.list_documents(
++            context["tenant_id"], api_key=context["api_key"]))
+ 
+-        if method == "POST" and rest == ["tenants"]:
+-            return self._respond(self.service.create_tenant(
+-                body.get("name"), plan=body.get("plan", "free"),
+-                quota_units=body.get("quota_units"),
+-                included_units=body.get("included_units")))
++    def _create_doc(self, context):
++        body = context["body"]
++        return self._respond(self.service.create_document(
++            context["tenant_id"], body.get("title"), body.get("body", ""),
++            api_key=context["api_key"]))
+ 
+-        if method == "POST" and rest == ["documents"]:
+-            return self._respond(self.service.create_document(
+-                tenant_id, body.get("title"), body.get("body", ""),
+-                api_key=api_key))
++    def _get_doc(self, context, document_id):
++        return self._respond(self.service.get_document(
++            context["tenant_id"], document_id,
++            api_key=context["api_key"]))
+ 
+-        if method == "GET" and len(rest) == 2 and rest[0] == "documents":
+-            return self._respond(self.service.get_document(
+-                tenant_id, rest[1], api_key=api_key))
++    def _update_doc(self, context, document_id):
++        body = context["body"]
++        return self._respond(self.service.update_document(
++            context["tenant_id"], document_id, title=body.get("title"),
++            body=body.get("body"), api_key=context["api_key"]))
+ 
+-        if (method == "POST" and len(rest) == 3
+-                and rest[0] == "documents" and rest[2] == "process"):
+-            idempotency_key = (
+-                body.get("idempotency_key")
+-                or header_lookup(headers, "X-Idempotency-Key"))
+-            return self._respond(self.service.process_document(
+-                tenant_id, rest[1],
+-                operation=body.get("operation", "process"),
+-                api_key=api_key, idempotency_key=idempotency_key))
++    def _delete_doc(self, context, document_id):
++        return self._respond(self.service.delete_document(
++            context["tenant_id"], document_id,
++            api_key=context["api_key"]))
+ 
+-        return 404, {}, error_body("route_not_found")
++    def _process_doc(self, context, document_id):
++        body = context["body"]
++        replay_name = (body.get("idempotency_key")
++                       or header_lookup(context["headers"],
++                                        "X-Idempotency-Key"))
++        return self._respond(self.service.process_document(
++            context["tenant_id"], document_id,
++            operation=body.get("operation", "process"),
++            api_key=context["api_key"], idempotency_key=replay_name))
++
++    def _preview(self, context):
++        return self._respond(self.service.billing_preview(
++            context["tenant_id"], api_key=context["api_key"]))
++
++    def _issue_key(self, context):
++        body = context["body"]
++        return self._respond(self.service.issue_api_key(
++            context["tenant_id"], body.get("scopes", []),
++            ttl_seconds=body.get("ttl_seconds")))
++
++    def _rotate_key(self, context, prefix):
++        body = context["body"]
++        return self._respond(self.service.rotate_api_key(
++            context["tenant_id"], prefix,
++            grace_seconds=body.get("grace_seconds", 3600)))
++
++    def _revoke_key(self, context, prefix):
++        return self._respond(self.service.revoke_api_key(prefix))
+ 
+     def routes(self):
+         return [
+             "GET /health",
+             "POST /api/v1/tenants",
++            "GET /api/v1/documents",
+             "POST /api/v1/documents",
+             "GET /api/v1/documents/{id}",
++            "PUT /api/v1/documents/{id}",
++            "DELETE /api/v1/documents/{id}",
+             "POST /api/v1/documents/{id}/process",
++            "GET /api/v1/billing/preview",
++            "POST /api/v1/api-keys",
++            "POST /api/v1/api-keys/{prefix}/rotate",
++            "DELETE /api/v1/api-keys/{prefix}",
+         ]
 --- a/environment/app/service.py
 +++ b/environment/app/service.py
-@@ -1,13 +1,31 @@
- 
--"""V1 baseline: tenant and document CRUD only.
--
--Known V1 limits, by design: no plan gating, no quota reservation, no scoped
--keys, no metered ledger, and document lookup ignores tenant ownership.
--The evolution task closes each of those fault modes without breaking CRUD.
-+"""Alternate evolved service: plan flags, atomic quotas, scoped rotating keys, ledger.
-+
-+Boundary invariants, held under retries and races:
-+1. A quota unit is reserved exactly once per accepted job. The check, the
-+   decrement, the ledger append and the idempotency record happen inside
-+   one critical section, so no interleaving can overdraw a tenant.
-+2. Plaintext API keys exist only in the issuance response. Storage holds a
-+   SHA-256 digest, a public prefix, scopes and expiry metadata.
-+3. Cross-tenant document access is indistinguishable from absence (404).
-+4. Billing preview is a pure function of the append-only ledger and the
-+   plan table, computed in integer cents. It never mutates state.
-+Recovery: every fault returns a typed status with no partial write, so a
-+caller may retry safely, with an idempotency key for process jobs.
+@@ -9,7 +9,10 @@
+ committed catalogue write into an ambiguous caller error.
  """
+ 
 +import hashlib
 +import hmac
  import itertools
 +import secrets
-+import threading
-+
-+from .audit import AuditLog
-+from .auth import digest_key, parse_prefix
-+from .billing import UsageLedger, tiered_overage_cents
- from .tenants import PLANS, Response, VirtualClock
- 
-+SCOPE_FOR = {"read": "docs:read", "write": "docs:write", "billing": "billing:read"}
-+
- class Service:
-     def __init__(self, seed=416907, clock=None):
-         self.seed = seed
-@@ -15,42 +33,106 @@ class Service:
-         self.tenants = {}
-         self.documents = {}
+ import threading
+ import time
+ import uuid
+@@ -18,7 +21,7 @@
+ from . import diagnostics as diagnostics_module
+ from . import seed_data
+ from .audit import AuditTrail
+-from .auth import KeyStore, parse_key, record_public
++from .auth import SCOPE_FOR, KeyStore, parse_key, record_public
+ from .billing import UsageLedger, preview_snapshot, preview_summary
+ from .cache import CacheMirror
+ from .config import RuntimeConfig
+@@ -77,6 +80,9 @@
+         self.http_api = HttpApi(self)
          self._ids = itertools.count(1)
--        self.usage_events = []
--        self.audit_log = []
-+        self._locks = {}
-+        self._locks_guard = threading.Lock()
+         self._lock = threading.RLock()
++        self._reserved_units = {}
 +        self._usage_counters = {}
-+        self.ledger = UsageLedger()
-+        self.audit = AuditLog(self.clock)
-         self.api_keys = {}
-+        self._idempotent = {}
-+
-+    def _tenant_lock(self, tenant_id):
-+        with self._locks_guard:
-+            return self._locks.setdefault(tenant_id, threading.RLock())
-+
-+    @property
-+    def usage_events(self):
-+        return self.ledger.events
-+
-+    @property
-+    def audit_log(self):
-+        return self.audit.entries
++        self._replay_cache = {}
+         self.events.subscribe("*", self._observe_event)
+         self._exercise_components()
  
-     def create_tenant(self, name, plan="free", quota_units=None, included_units=None):
-         if plan not in PLANS:
-             return Response(400, {"error": "unknown_plan"})
-+        cfg = PLANS[plan]
-         tid = "ten_%04d" % next(self._ids)
--        self.tenants[tid] = {"id": tid, "name": name, "plan": plan}
--        return Response(201, dict(self.tenants[tid]))
-+        self.tenants[tid] = {
-+            "id": tid, "name": name, "plan": plan,
-+            "quota_total": cfg["quota"] if quota_units is None else quota_units,
-+            "quota_remaining": cfg["quota"] if quota_units is None else quota_units,
-+            "included_units": cfg["included"] if included_units is None else included_units,
-+        }
-+        self.audit.record("tenant_created", tid)
-+        return Response(201, self._tenant_view(self.tenants[tid]))
-+
-+    def _tenant_view(self, t):
-+        return {"id": t["id"], "name": t["name"], "plan": t["plan"],
-+                "quota_total": t["quota_total"], "quota_remaining": t["quota_remaining"],
-+                "included_units": t["included_units"]}
+@@ -162,6 +168,44 @@
+                                      "subject": subject})
+         return entry
  
-     def get_tenant(self, tenant_id):
-         t = self.tenants.get(tenant_id)
-         if t is None:
-             return Response(404, {"error": "tenant_not_found"})
--        return Response(200, dict(t))
-+        return Response(200, self._tenant_view(t))
-+
-+    def quota_remaining(self, tenant_id):
-+        t = self.tenants.get(tenant_id)
-+        return None if t is None else t["quota_remaining"]
-+
-+    def _authorize(self, tenant_id, api_key, need):
-+        """Return an error Response, or None when the caller may proceed."""
-+        if api_key is None:
++    def _gate(self, tenant_id, presented_key, capability):
++        if presented_key is None:
 +            return None
-+        auth = self.authenticate(api_key)
-+        if auth.status != 200:
-+            return auth
-+        if auth.body["tenant_id"] != tenant_id:
-+            return Response(403, {"error": "key_tenant_mismatch"})
-+        if SCOPE_FOR[need] not in auth.body["scopes"]:
-+            return Response(403, {"error": "insufficient_scope", "need": SCOPE_FOR[need]})
++        verdict = self.authenticate(presented_key)
++        if verdict.status != 200:
++            return verdict
++        if verdict.body["tenant_id"] != tenant_id:
++            return Response(403, {"error": "tenant_mismatch"})
++        wanted = SCOPE_FOR[capability]
++        if wanted not in verdict.body["scopes"]:
++            return Response(403, {"error": "scope_forbidden",
++                                  "scope": capability})
 +        return None
- 
-     def create_document(self, tenant_id, title, body="", api_key=None):
-         if tenant_id not in self.tenants:
-             return Response(404, {"error": "tenant_not_found"})
-+        err = self._authorize(tenant_id, api_key, "write")
-+        if err:
-+            return err
-         did = "doc_%04d" % next(self._ids)
-         self.documents[did] = {"id": did, "tenant_id": tenant_id, "title": title, "body": body}
-+        self.audit.record("document_created", tenant_id, did)
-         return Response(201, dict(self.documents[did]))
- 
--    def get_document(self, tenant_id, doc_id, api_key=None):
-+    def _owned(self, tenant_id, doc_id):
-         d = self.documents.get(doc_id)
-+        if d is None or d["tenant_id"] != tenant_id:
-+            return None
-+        return d
 +
-+    def get_document(self, tenant_id, doc_id, api_key=None):
-+        err = self._authorize(tenant_id, api_key, "read")
-+        if err:
-+            return err
-+        d = self._owned(tenant_id, doc_id)
-         if d is None:
-             return Response(404, {"error": "document_not_found"})
-         return Response(200, dict(d))
++    def _owned(self, tenant_id, doc_id):
++        row = self.documents.get(doc_id)
++        if row is None or row.get("tenant_id") != tenant_id:
++            return None
++        return row
++
++    def _mint_key(self, tenant_id, scopes, expires_at):
++        while True:
++            prefix = secrets.token_hex(4)
++            if prefix not in self.api_keys:
++                break
++        plaintext = "tk_live_" + prefix + "_" + secrets.token_hex(16)
++        record = {"prefix": prefix, "tenant_id": tenant_id,
++                  "digest": hashlib.sha256(
++                      plaintext.encode("utf-8")).hexdigest(),
++                  "scopes": list(scopes),
++                  "created_at": self.clock.now(),
++                  "expires_at": expires_at, "grace_until": None,
++                  "revoked": False}
++        self.api_keys[prefix] = record
++        self._persist_key(record)
++        self._cache_key(record)
++        return record, plaintext
++
+     def create_tenant(self, name, plan="free", quota_units=None,
+                       included_units=None):
+         with Timer(self.metrics, "create_tenant"):
+@@ -184,6 +228,8 @@
+                           "created_at": self.clock.now()}
+                 self.tenant_registry.add(record)
+                 self.quota.lock_for(tenant_id)
++                self._reserved_units[tenant_id] = 0
++                self._usage_counters[tenant_id] = 0
+                 self._persist_tenant(record)
+                 self._cache_tenant(record)
+                 self._record_audit("tenant_created", tenant_id,
+@@ -206,6 +252,9 @@
+         tenant = self.tenant_registry.get(tenant_id)
+         if tenant is None:
+             return error_response("tenant_not_found")
++        blocked = self._gate(tenant_id, api_key, "write")
++        if blocked is not None:
++            return blocked
+         try:
+             cleaned_title = clean_title(title)
+             cleaned_body = clean_body(body)
+@@ -225,15 +274,22 @@
+             return Response(201, document_public(record))
  
-     def list_documents(self, tenant_id, api_key=None):
-+        err = self._authorize(tenant_id, api_key, "read")
-+        if err:
-+            return err
-         docs = [dict(d) for d in self.documents.values() if d["tenant_id"] == tenant_id]
-         return Response(200, {"documents": docs, "count": len(docs)})
+     def get_document(self, tenant_id, doc_id, api_key=None):
+-        record = self.document_store.get_by_id(doc_id)
+-        if record is None:
+-            return error_response("document_not_found")
+-        return Response(200, document_public(record))
++        blocked = self._gate(tenant_id, api_key, "read")
++        if blocked is not None:
++            return blocked
++        row = self._owned(tenant_id, doc_id)
++        if row is None:
++            return Response(404, {"error": "document_not_found"})
++        return Response(200, dict(row))
  
-     def update_document(self, tenant_id, doc_id, title=None, body=None, api_key=None):
--        d = self.documents.get(doc_id)
-+        err = self._authorize(tenant_id, api_key, "write")
-+        if err:
-+            return err
-+        d = self._owned(tenant_id, doc_id)
-         if d is None:
-             return Response(404, {"error": "document_not_found"})
-         if title is not None:
-@@ -60,31 +142,114 @@ class Service:
-         return Response(200, dict(d))
+     def list_documents(self, tenant_id, api_key=None, limit=None,
+                        cursor=None):
+-        rows = [document_public(row)
+-                for row in self.document_store.list_for_tenant(tenant_id)]
++        blocked = self._gate(tenant_id, api_key, "read")
++        if blocked is not None:
++            return blocked
++        rows = [dict(row) for row in self.documents.values()
++                if row["tenant_id"] == tenant_id]
++        rows.sort(key=lambda row: row["id"])
+         page = paginate(rows, limit=limit, cursor=cursor)
+         body = page_body(page, "documents")
+         body["count"] = len(rows)
+@@ -241,7 +297,10 @@
+ 
+     def update_document(self, tenant_id, doc_id, title=None, body=None,
+                         api_key=None):
+-        record = self.document_store.get_by_id(doc_id)
++        blocked = self._gate(tenant_id, api_key, "write")
++        if blocked is not None:
++            return blocked
++        record = self._owned(tenant_id, doc_id)
+         if record is None:
+             return error_response("document_not_found")
+         try:
+@@ -260,86 +319,219 @@
+             return Response(200, document_public(record))
  
      def delete_document(self, tenant_id, doc_id, api_key=None):
--        if doc_id not in self.documents:
-+        err = self._authorize(tenant_id, api_key, "write")
-+        if err:
-+            return err
-+        if self._owned(tenant_id, doc_id) is None:
-             return Response(404, {"error": "document_not_found"})
-         del self.documents[doc_id]
-+        self.audit.record("document_deleted", tenant_id, doc_id)
-         return Response(200, {"deleted": doc_id})
++        blocked = self._gate(tenant_id, api_key, "write")
++        if blocked is not None:
++            return blocked
++        row = self._owned(tenant_id, doc_id)
++        if row is None:
++            return Response(404, {"error": "document_not_found"})
+         with self._lock:
+-            record = self.document_store.get_by_id(doc_id)
+-            if record is None:
+-                return error_response("document_not_found")
+-            owner = record["tenant_id"]
+             self.document_store.remove(doc_id)
+             self._mirror("document_delete",
+                          lambda: self.persistence.delete_document(doc_id))
+             self._mirror("cache_document_delete",
+-                         lambda: self.cache.remove_document(owner, doc_id))
++                         lambda: self.cache.remove_document(
++                             tenant_id, doc_id))
+             self._record_audit("document_deleted", tenant_id, doc_id)
+-            return Response(200, {"deleted": doc_id})
++        return Response(200, {"deleted": doc_id})
  
-     def process_document(self, tenant_id, doc_id, operation="process", api_key=None, idempotency_key=None):
--        d = self.documents.get(doc_id)
--        if d is None:
-+        err = self._authorize(tenant_id, api_key, "write")
-+        if err:
-+            return err
+     def process_document(self, tenant_id, doc_id, operation="process",
+                          api_key=None, idempotency_key=None):
+-        tenant = self.tenant_registry.get(tenant_id)
 +        tenant = self.tenants.get(tenant_id)
-+        if tenant is None:
+         if tenant is None:
+-            return error_response("tenant_not_found")
+-        record = self.document_store.get_by_id(doc_id)
+-        if record is None:
+-            return error_response("document_not_found")
 +            return Response(404, {"error": "tenant_not_found"})
-+        if self._owned(tenant_id, doc_id) is None:
-             return Response(404, {"error": "document_not_found"})
--        return Response(200, {"id": doc_id, "operation": operation, "state": "done"})
-+        if operation in ("ocr", "export") and not PLANS[tenant["plan"]][operation]:
-+            return Response(403, {"error": "plan_feature_disabled", "feature": operation})
-+        with self._tenant_lock(tenant_id):
-+            if idempotency_key is not None and (tenant_id, idempotency_key) in self._idempotent:
-+                prior = self._idempotent[(tenant_id, idempotency_key)]
-+                return Response(prior.status, dict(prior.body),
-+                                dict(prior.headers, **{"X-Idempotent-Replay": "true"}))
-+            if tenant["quota_remaining"] <= 0:
-+                return Response(429, {"error": "quota_exhausted"},
++        blocked = self._gate(tenant_id, api_key, "write")
++        if blocked is not None:
++            return blocked
++        row = self._owned(tenant_id, doc_id)
++        if row is None:
++            return Response(404, {"error": "document_not_found"})
+         try:
+             operation = validate_operation(operation)
+-            validate_idempotency_key(idempotency_key)
++            replay_name = validate_idempotency_key(idempotency_key)
++        except ApiError as exc:
++            return exc.response()
++        tenant_lock = self.quota.lock_for(tenant_id)
++        with tenant_lock:
++            replay_key = (tenant_id, replay_name)
++            if replay_name is not None and replay_key in self._replay_cache:
++                status, saved_body, saved_headers = self._replay_cache[replay_key]
++                headers = dict(saved_headers)
++                headers["X-Idempotent-Replay"] = "true"
++                return Response(status, dict(saved_body), headers)
++            if operation in ("ocr", "export") and not PLANS[tenant["plan"]][operation]:
++                return Response(
++                    403, {"error": "plan_feature_disabled",
++                          "feature": operation},
++                    {"X-Quota-Remaining": str(self.quota_remaining(tenant_id))})
++            reserved = self._reserved_units.get(tenant_id, 0)
++            if reserved >= int(tenant["quota_total"]):
++                tenant["quota_remaining"] = 0
++                return Response(429, {"error": "quota_exhausted",
++                                      "quota_remaining": 0},
 +                                {"X-Quota-Remaining": "0"})
-+            tenant["quota_remaining"] -= 1
-+            remaining = tenant["quota_remaining"]
-+            self.ledger.append(tenant_id, doc_id, operation, self.clock.now())
-+            self._usage_counters[tenant_id] = self._usage_counters.get(tenant_id, 0) + 1
-+            self.audit.record("document_processed", tenant_id, doc_id)
-+            resp = Response(200, {"id": doc_id, "operation": operation, "state": "done",
-+                                  "quota_remaining": remaining},
-+                            {"X-Quota-Remaining": str(remaining)})
-+            if idempotency_key is not None:
-+                self._idempotent[(tenant_id, idempotency_key)] = resp
-+            return resp
- 
-     def issue_api_key(self, tenant_id, scopes, ttl_seconds=None):
--        return Response(501, {"error": "not_implemented"})
++            reserved += 1
++            self._reserved_units[tenant_id] = reserved
++            remaining = int(tenant["quota_total"]) - reserved
++            tenant["quota_remaining"] = remaining
++            self._usage_counters[tenant_id] = (
++                self._usage_counters.get(tenant_id, 0) + 1)
++            event = self.ledger.append(tenant_id, doc_id, operation)
++            row["state"] = "done"
++            row["updated_at"] = self.clock.now()
++            audit_entry = self.audit.record(
++                "document_processed", tenant_id, doc_id)
++            self.events.publish("document_processed",
++                                {"tenant_id": tenant_id,
++                                 "subject": doc_id})
++            self._mirror("usage_row",
++                         lambda: self.persistence.record_usage(event))
++            self._mirror("quota_row",
++                         lambda: self.persistence.update_quota(
++                             tenant_id, remaining))
++            self._mirror("audit_row",
++                         lambda: self.persistence.record_audit(
++                             audit_entry))
++            self._mirror("cache_quota",
++                         lambda: self.cache.cache_quota(
++                             tenant_id, remaining))
++            self._mirror("cache_ops",
++                         lambda: self.cache.add_to_set(
++                             "saas:tenant:" + tenant_id + ":operations",
++                             operation))
++            self._mirror("cache_usage",
++                         lambda: self.cache.add_to_set(
++                             "saas:tenant:" + tenant_id + ":usage",
++                             "%s:%s" % (doc_id, event["seq"])))
++            self._mirror("cache_state",
++                         lambda: self.cache.put(
++                             "saas:document:" + doc_id + ":state",
++                             "done"))
++            self._cache_document(row)
++            self.metrics.increment("documents_processed")
++            payload = {"id": doc_id, "tenant_id": tenant_id,
++                       "operation": operation, "state": "done",
++                       "quota_remaining": remaining,
++                       "usage_seq": event["seq"]}
++            headers = {"X-Quota-Remaining": str(remaining)}
++            if replay_name is not None:
++                self._replay_cache[replay_key] = (
++                    200, dict(payload), dict(headers))
++            return Response(200, payload, headers)
++
++    def issue_api_key(self, tenant_id, scopes, ttl_seconds=None):
 +        if tenant_id not in self.tenants:
 +            return Response(404, {"error": "tenant_not_found"})
-+        prefix = secrets.token_hex(4)
-+        plaintext = "tk_live_" + prefix + "_" + secrets.token_hex(16)
-+        record = {
-+            "prefix": prefix, "tenant_id": tenant_id, "scopes": tuple(scopes),
-+            "digest": digest_key(plaintext),
-+            "expires_at": None if ttl_seconds is None else self.clock.now() + ttl_seconds,
-+            "grace_until": None, "revoked": False,
-+        }
-+        self.api_keys[prefix] = record
-+        self.audit.record("api_key_issued", tenant_id, prefix)
-+        return Response(201, {"api_key": plaintext, "prefix": prefix,
-+                              "scopes": list(scopes), "expires_at": record["expires_at"]})
- 
-     def authenticate(self, api_key):
--        return Response(501, {"error": "not_implemented"})
-+        prefix = parse_prefix(api_key)
-+        record = self.api_keys.get(prefix) if prefix else None
-+        if record is None or record["revoked"]:
-+            return Response(401, {"error": "invalid_key"})
-+        if not hmac.compare_digest(record["digest"], digest_key(api_key)):
-+            return Response(401, {"error": "invalid_key"})
++        try:
++            granted = validate_scopes(scopes)
++            ttl = validate_ttl(ttl_seconds)
++        except ApiError as exc:
++            return exc.response()
++        expires_at = self.clock.now() + ttl if ttl is not None else None
++        with self._lock:
++            record, plaintext = self._mint_key(
++                tenant_id, granted, expires_at)
++            self._record_audit("api_key_issued", tenant_id,
++                               record["prefix"])
++        return Response(201, {"api_key": plaintext,
++                              "prefix": record["prefix"],
++                              "tenant_id": tenant_id,
++                              "scopes": granted,
++                              "expires_at": expires_at})
++
++    def authenticate(self, api_key):
++        if parse_key(api_key) is None:
++            return Response(401, {"error": "unauthorized"})
++        presented = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 +        now = self.clock.now()
-+        if record["expires_at"] is not None and now >= record["expires_at"]:
-+            return Response(401, {"error": "key_expired"})
-+        if record["grace_until"] is not None and now > record["grace_until"]:
-+            return Response(401, {"error": "key_rotated_out"})
-+        return Response(200, {"tenant_id": record["tenant_id"],
-+                              "scopes": list(record["scopes"]), "prefix": prefix})
- 
-     def rotate_api_key(self, tenant_id, prefix, grace_seconds=3600):
--        return Response(501, {"error": "not_implemented"})
-+        record = self.api_keys.get(prefix)
-+        if record is None or record["tenant_id"] != tenant_id:
-+            return Response(404, {"error": "key_not_found"})
-+        issued = self.issue_api_key(tenant_id, list(record["scopes"]))
-+        if issued.status != 201:
-+            return issued
-+        record["grace_until"] = self.clock.now() + grace_seconds
-+        self.audit.record("api_key_rotated", tenant_id, prefix)
-+        body = dict(issued.body)
-+        body["rotated_from"] = prefix
-+        body["grace_until"] = record["grace_until"]
-+        return Response(201, body)
++        for record in list(self.api_keys.values()):
++            if not hmac.compare_digest(record["digest"], presented):
++                continue
++            if record.get("revoked"):
++                return Response(401, {"error": "unauthorized"})
++            if (record.get("expires_at") is not None
++                    and now >= record["expires_at"]):
++                return Response(401, {"error": "unauthorized"})
++            if (record.get("grace_until") is not None
++                    and now > record["grace_until"]):
++                return Response(401, {"error": "unauthorized"})
++            return Response(200, {"tenant_id": record["tenant_id"],
++                                  "prefix": record["prefix"],
++                                  "scopes": list(record["scopes"])})
++        return Response(401, {"error": "unauthorized"})
++
++    def rotate_api_key(self, tenant_id, prefix, grace_seconds=3600):
++        try:
++            grace = validate_grace(grace_seconds)
+         except ApiError as exc:
+             return exc.response()
+         with self._lock:
+-            record["state"] = "done"
+-            record["updated_at"] = self.clock.now()
+-            self.metrics.increment("documents_processed")
+-            body = {"id": doc_id, "tenant_id": tenant_id,
+-                    "operation": operation, "state": "done",
+-                    "quota_remaining": self.quota.remaining(tenant)}
+-            return Response(200, body, self.quota.headers(tenant))
+-
+-    def issue_api_key(self, tenant_id, scopes, ttl_seconds=None):
+-        if self.tenant_registry.get(tenant_id) is None:
+-            return error_response("tenant_not_found")
+-        try:
+-            validate_scopes(scopes)
+-            validate_ttl(ttl_seconds)
+-        except ApiError as exc:
+-            return exc.response()
+-        return error_response("not_implemented")
+-
+-    def authenticate(self, api_key):
+-        prefix = parse_key(api_key)
+-        if prefix is None:
+-            return error_response("unauthorized")
+-        record = self.key_store.get(prefix)
+-        if record is None:
+-            return error_response("unauthorized")
+-        return error_response("not_implemented",
+-                              detail={"prefix": prefix})
+-
+-    def rotate_api_key(self, tenant_id, prefix, grace_seconds=3600):
+-        try:
+-            validate_grace(grace_seconds)
+-        except ApiError as exc:
+-            return exc.response()
+-        if self.key_store.get(prefix) is None:
+-            return error_response("key_not_found")
+-        return error_response("not_implemented")
++            current = self.api_keys.get(prefix)
++            if current is None:
++                return Response(404, {"error": "key_not_found"})
++            if current["tenant_id"] != tenant_id:
++                return Response(403, {"error": "tenant_mismatch"})
++            successor, plaintext = self._mint_key(
++                tenant_id, list(current["scopes"]),
++                current.get("expires_at"))
++            current["grace_until"] = self.clock.now() + grace
++            self._persist_key(current)
++            self._cache_key(current)
++            self._record_audit("api_key_rotated", tenant_id,
++                               successor["prefix"])
++        return Response(201, {"api_key": plaintext,
++                              "prefix": successor["prefix"],
++                              "tenant_id": tenant_id,
++                              "scopes": list(successor["scopes"]),
++                              "expires_at": successor["expires_at"],
++                              "grace_until": current["grace_until"]})
  
      def revoke_api_key(self, prefix):
--        return Response(501, {"error": "not_implemented"})
-+        record = self.api_keys.get(prefix)
-+        if record is None:
-+            return Response(404, {"error": "key_not_found"})
-+        record["revoked"] = True
-+        self.audit.record("api_key_revoked", record["tenant_id"], prefix)
+-        if self.key_store.get(prefix) is None:
+-            return error_response("key_not_found")
+-        return error_response("not_implemented")
++        with self._lock:
++            record = self.api_keys.get(prefix)
++            if record is None:
++                return Response(404, {"error": "key_not_found"})
++            record["revoked"] = True
++            self._persist_key(record)
++            self._cache_key(record)
++            self._record_audit("api_key_revoked", record["tenant_id"],
++                               prefix)
 +        return Response(200, {"revoked": prefix})
  
      def billing_preview(self, tenant_id, api_key=None):
--        return Response(501, {"error": "not_implemented"})
--
--    def quota_remaining(self, tenant_id):
--        return None
-+        err = self._authorize(tenant_id, api_key, "billing")
-+        if err:
-+            return err
+-        tenant = self.tenant_registry.get(tenant_id)
++        tenant = self.tenants.get(tenant_id)
+         if tenant is None:
+-            return error_response("tenant_not_found")
+-        usage = self.ledger.usage_for(tenant_id)
+-        preview_snapshot(tenant, usage)
+-        return error_response("not_implemented")
++            return Response(404, {"error": "tenant_not_found"})
++        blocked = self._gate(tenant_id, api_key, "billing")
++        if blocked is not None:
++            return blocked
++        usage = self._usage_counters.get(tenant_id, 0)
++        included = int(tenant["included_units"])
++        overage = max(0, usage - included)
++        left = overage
++        overage_cents = 0
++        for width, cents in ((10, 50), (40, 30), (None, 10)):
++            take = left if width is None else min(left, width)
++            overage_cents += take * cents
++            left -= take
++            if left <= 0:
++                break
++        base = int(PLANS[tenant["plan"]]["base_cents"])
++        return Response(200, {
++            "tenant_id": tenant_id, "plan": tenant["plan"],
++            "usage_units": usage, "included_units": included,
++            "overage_units": overage,
++            "overage_cents": overage_cents, "base_cents": base,
++            "total_cents": base + overage_cents})
+ 
+     def quota_remaining(self, tenant_id):
+-        tenant = self.tenant_registry.get(tenant_id)
+-        return self.quota.remaining(tenant)
 +        tenant = self.tenants.get(tenant_id)
 +        if tenant is None:
-+            return Response(404, {"error": "tenant_not_found"})
-+        usage = self._usage_counters.get(tenant_id, 0)
-+        included = tenant["included_units"]
-+        overage = max(0, usage - included)
-+        overage_cents = tiered_overage_cents(overage)
-+        base = PLANS[tenant["plan"]]["base_cents"]
-+        return Response(200, {
-+            "tenant_id": tenant_id, "plan": tenant["plan"], "usage_units": usage,
-+            "included_units": included, "overage_units": overage,
-+            "overage_cents": overage_cents, "base_cents": base,
-+            "total_cents": base + overage_cents,
-+        })
++            return None
++        reserved = self._reserved_units.get(tenant_id)
++        if reserved is None:
++            return int(tenant["quota_remaining"])
++        return max(0, int(tenant["quota_total"]) - reserved)
+ 
+     def health(self):
+         report = self.health_probe.report()

@@ -16,21 +16,25 @@
   "nodes": [
     {
       "capability": "tenant and document CRUD parity",
+      "checkpoint": "checkpoints/m1",
       "id": "m1",
       "title": "V1 baseline CRUD and synthetic seed"
     },
     {
       "capability": "403 plan gate, 404 cross-tenant, 16-thread quota race",
+      "checkpoint": "checkpoints/m2",
       "id": "m2",
       "title": "Plan flags, tenant isolation, atomic quota"
     },
     {
       "capability": "SHA-256 digests, scopes, VirtualClock expiry and grace",
+      "checkpoint": "checkpoints/m3",
       "id": "m3",
       "title": "Hashed scoped keys, TTL, dual-key rotation"
     },
     {
       "capability": "metered usage, tiered overage, audit trail",
+      "checkpoint": "checkpoints/m4",
       "id": "m4",
       "title": "Append-only ledger and cent-exact preview"
     }

@@ -1,7 +1,8 @@
 {
-  "capability": "Free plan 403 on OCR and export, cross-tenant 404, atomic reservation with X-Quota-Remaining and idempotent replay.",
+  "capability": "403 plan gate, 404 cross tenant, quota race",
+  "checkpoint": "checkpoints/m2",
   "milestone": "m2",
   "replay": "audit/verify_milestones.py",
   "seed": 416907,
-  "title": "Flags, isolation, quota"
+  "title": "Plan flags, tenant isolation, atomic quota"
 }

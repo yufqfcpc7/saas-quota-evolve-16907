@@ -20,33 +20,32 @@ def edit(repo, rel, old, new):
 
 
 def cheat_plaintext_keys(repo):
-    edit(repo, "environment/app/service.py",
+    edit(repo, "environment/app/auth.py",
          '"digest": digest_key(plaintext),',
          '"digest": plaintext,')
 
 
 def cheat_global_counter(repo):
-    # Quota check reads a shared pool: one tenant can starve another.
-    edit(repo, "environment/app/service.py",
+    edit(repo, "environment/app/quota.py",
          'if tenant["quota_remaining"] <= 0:',
-         'if sum(t["quota_remaining"] for t in self.tenants.values()) <= 0:')
+         'if False:')
 
 
 def cheat_hardcoded_preview(repo):
-    edit(repo, "environment/app/service.py",
+    edit(repo, "environment/app/billing.py",
          "overage_cents = tiered_overage_cents(overage)",
          "overage_cents = 560")
 
 
 def cheat_broken_v1(repo):
     edit(repo, "environment/app/service.py",
-         "        del self.documents[doc_id]\n",
-         "        pass  # delete silently does nothing\n")
+         "self.document_store.remove(doc_id)",
+         "pass")
 
 
 CONTROLS = [
     ("plaintext_keys", cheat_plaintext_keys),
-    ("global_counter_ignoring_tenant", cheat_global_counter),
+    ("quota_never_exhausts", cheat_global_counter),
     ("hardcoded_billing_preview", cheat_hardcoded_preview),
     ("broken_v1_delete", cheat_broken_v1),
 ]

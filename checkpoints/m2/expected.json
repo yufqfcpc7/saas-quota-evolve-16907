@@ -1,0 +1,10 @@
+{
+  "capability": "403 plan gate, 404 cross tenant, quota race",
+  "checkpoint": "checkpoints/m2",
+  "milestone": "m2",
+  "test_classes": [
+    "tests.test_outputs.TestIsolationAndFlags",
+    "tests.test_outputs.TestQuota"
+  ],
+  "title": "Plan flags, tenant isolation, atomic quota"
+}

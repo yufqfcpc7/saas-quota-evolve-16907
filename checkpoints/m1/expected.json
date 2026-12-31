@@ -1,0 +1,9 @@
+{
+  "capability": "tenant and document CRUD parity",
+  "checkpoint": "checkpoints/m1",
+  "milestone": "m1",
+  "test_classes": [
+    "tests.test_outputs.TestV1Parity"
+  ],
+  "title": "V1 baseline CRUD and synthetic seed"
+}

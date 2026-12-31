@@ -1,0 +1,9 @@
+{
+  "capability": "SHA-256 digests, scopes, VirtualClock expiry and grace",
+  "checkpoint": "checkpoints/m3",
+  "milestone": "m3",
+  "test_classes": [
+    "tests.test_outputs.TestApiKeys"
+  ],
+  "title": "Hashed scoped keys, TTL, dual key rotation"
+}

@@ -1,23 +1,23 @@
 {
-  "duration_seconds": 3.54,
+  "duration_seconds": 28.28,
   "kill_rate": 1.0,
-  "killed": 38,
+  "killed": 40,
   "mutants": [
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/quota.py",
       "killed": true,
       "mutant": "quota_allows_one_extra"
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/quota.py",
       "killed": true,
       "mutant": "quota_never_decrements"
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/quota.py",
       "killed": true,
       "mutant": "quota_decrements_two"
     },
@@ -41,25 +41,19 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
-      "killed": true,
-      "mutant": "plan_gate_returns_200"
-    },
-    {
-      "exit_code": 1,
       "file": "environment/app/tenants.py",
       "killed": true,
       "mutant": "free_plan_gets_ocr"
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/documents.py",
       "killed": true,
       "mutant": "isolation_check_removed"
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/auth.py",
       "killed": true,
       "mutant": "scope_check_removed"
     },
@@ -71,7 +65,7 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/auth.py",
       "killed": true,
       "mutant": "plaintext_key_stored"
     },
@@ -89,15 +83,27 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/auth.py",
       "killed": true,
       "mutant": "expiry_check_removed"
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/auth.py",
+      "killed": true,
+      "mutant": "expiry_boundary_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/auth.py",
       "killed": true,
       "mutant": "rotation_grace_ignored"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/auth.py",
+      "killed": true,
+      "mutant": "grace_boundary_wrong"
     },
     {
       "exit_code": 1,
@@ -149,7 +155,13 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/billing.py",
+      "killed": true,
+      "mutant": "second_tier_boundary_wrong"
+    },
+    {
+      "exit_code": 1,
+      "file": "environment/app/billing.py",
       "killed": true,
       "mutant": "included_units_ignored"
     },
@@ -167,7 +179,7 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/documents.py",
       "killed": true,
       "mutant": "update_is_noop"
     },
@@ -185,7 +197,7 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/auth.py",
       "killed": true,
       "mutant": "billing_scope_mapped_to_docs"
     },
@@ -209,7 +221,7 @@
     },
     {
       "exit_code": 1,
-      "file": "environment/app/service.py",
+      "file": "environment/app/billing.py",
       "killed": true,
       "mutant": "preview_total_excludes_base"
     },
@@ -232,6 +244,6 @@
       "mutant": "http_drops_response_headers"
     }
   ],
-  "target": ">=24 mutants, >=85% kill, under 120 seconds",
-  "total": 38
+  "target": ">=30 mutants, >=95% kill",
+  "total": 40
 }

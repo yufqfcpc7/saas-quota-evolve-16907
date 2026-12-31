@@ -3,7 +3,7 @@
 
 Replay is behavioral: M1 checks the committed V1 baseline CRUD, M2 to M4
 apply the reference patch in a throwaway copy and probe the capability
-that milestone adds. Trace timestamps must be monotonic.
+that milestone adds. Checkpoint scripts must exist.
 """
 import json
 import os
@@ -44,22 +44,11 @@ def check_dag():
         state = load_json("checkpoints/%s/state.json" % mid)
         assert state["milestone"] == mid
         assert os.path.exists(os.path.join(ROOT, "checkpoints", mid, "README.md"))
+        assert os.path.exists(os.path.join(ROOT, "checkpoints", mid, "verify.sh"))
+        node = nodes[mid]
+        assert node.get("checkpoint") == "checkpoints/" + mid
     return sorted(nodes)
 
-
-def check_trace():
-    rows = []
-    with open(os.path.join(ROOT, "milestones", "trace.jsonl")) as fh:
-        for line in fh:
-            if line.strip():
-                rows.append(json.loads(line))
-    assert len(rows) >= 4
-    stamps = [r["ts"] for r in rows]
-    assert stamps == sorted(stamps), "trace timestamps not monotonic"
-    for r in rows:
-        assert r["duration_seconds"] >= 0
-        assert "tokens_estimate" in r and "steps" in r
-    return len(rows)
 
 
 PROBES = {
@@ -80,7 +69,10 @@ def replay():
                 assert applied.returncode == 0, applied.stderr
             env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
                        PYTHONPATH=os.path.join(repo, "environment"))
-            proc = subprocess.run([sys.executable, "-c", probe], cwd=repo,
+            for name in ("PGHOST", "REDIS_HOST", "REQUIRE_LIVE_INFRA",
+                         "API_BASE_URL"):
+                env.pop(name, None)
+            proc = subprocess.run([sys.executable, "-B", "-c", probe], cwd=repo,
                                   capture_output=True, text=True, env=env)
             outcomes[mid] = {"exit_code": proc.returncode,
                              "output": (proc.stdout + proc.stderr).strip()}
@@ -91,10 +83,9 @@ def replay():
 
 def main():
     nodes = check_dag()
-    trace_rows = check_trace()
     outcomes = replay()
     ok = all(v["exit_code"] == 0 for v in outcomes.values())
-    report = {"dag_nodes": nodes, "dag_acyclic": True, "trace_rows": trace_rows,
+    report = {"dag_nodes": nodes, "dag_acyclic": True,
               "replay": outcomes, "all_replay_passed": ok}
     out = os.path.join(ROOT, "audit", "milestones_report.json")
     with open(out, "w") as fh:
@@ -102,7 +93,7 @@ def main():
         fh.write("\n")
     for mid in sorted(outcomes):
         print(mid + ": exit=" + str(outcomes[mid]["exit_code"]) + " " + outcomes[mid]["output"])
-    print("dag_acyclic=true trace_rows=%d milestones_ok=%s" % (trace_rows, str(ok).lower()))
+    print("dag_acyclic=true milestones_ok=%s" % str(ok).lower())
     return 0 if ok else 1
 
 

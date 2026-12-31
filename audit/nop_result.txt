@@ -11,38 +11,47 @@ test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_previ
 test_preview_tiered_overage_exact_cents (tests.test_outputs.TestBilling.test_preview_tiered_overage_exact_cents) ... ERROR
 test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units) ... ERROR
 test_document_body_update_and_list_isolation_counts (tests.test_outputs.TestBoundaryEdges.test_document_body_update_and_list_isolation_counts) ... ok
-test_enterprise_plan_and_success_header (tests.test_outputs.TestBoundaryEdges.test_enterprise_plan_and_success_header) ... ERROR
+test_enterprise_plan_and_success_header (tests.test_outputs.TestBoundaryEdges.test_enterprise_plan_and_success_header) ... FAIL
 test_idempotency_key_scoped_per_tenant (tests.test_outputs.TestBoundaryEdges.test_idempotency_key_scoped_per_tenant) ... FAIL
-test_key_issue_for_unknown_tenant (tests.test_outputs.TestBoundaryEdges.test_key_issue_for_unknown_tenant) ... FAIL
+test_key_issue_for_unknown_tenant (tests.test_outputs.TestBoundaryEdges.test_key_issue_for_unknown_tenant) ... ok
 test_preview_after_quota_exhaustion_counts_only_accepted (tests.test_outputs.TestBoundaryEdges.test_preview_after_quota_exhaustion_counts_only_accepted) ... ERROR
 test_rotation_preserves_scopes_and_grace_boundary (tests.test_outputs.TestBoundaryEdges.test_rotation_preserves_scopes_and_grace_boundary) ... ERROR
-test_unknown_tenant_process_and_preview (tests.test_outputs.TestBoundaryEdges.test_unknown_tenant_process_and_preview) ... FAIL
+test_unknown_tenant_process_and_preview (tests.test_outputs.TestBoundaryEdges.test_unknown_tenant_process_and_preview) ... ok
 test_write_scope_covers_update_delete_list_gate (tests.test_outputs.TestBoundaryEdges.test_write_scope_covers_update_delete_list_gate) ... ERROR
-test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope) ... ERROR
-test_http_plan_gate_and_quota_exhaustion (tests.test_outputs.TestHttpLayer.test_http_plan_gate_and_quota_exhaustion) ... ERROR
+test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope) ... FAIL
+test_http_plan_gate_and_quota_exhaustion (tests.test_outputs.TestHttpLayer.test_http_plan_gate_and_quota_exhaustion) ... FAIL
 test_http_tenant_document_process_flow (tests.test_outputs.TestHttpLayer.test_http_tenant_document_process_flow) ... FAIL
-test_http_unknown_route_and_cross_tenant_404 (tests.test_outputs.TestHttpLayer.test_http_unknown_route_and_cross_tenant_404) ... ERROR
+test_http_unknown_route_and_cross_tenant_404 (tests.test_outputs.TestHttpLayer.test_http_unknown_route_and_cross_tenant_404) ... FAIL
 test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404) ... FAIL
 test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export) ... FAIL
 test_pro_plan_allows_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_pro_plan_allows_ocr_and_export) ... ok
-test_failed_process_writes_nothing (tests.test_outputs.TestQuota.test_failed_process_writes_nothing) ... FAIL
+test_failed_process_writes_nothing (tests.test_outputs.TestQuota.test_failed_process_writes_nothing) ... ok
 test_idempotent_retry_charges_once (tests.test_outputs.TestQuota.test_idempotent_retry_charges_once) ... FAIL
 test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global) ... FAIL
 test_sixteen_parallel_on_five_units (tests.test_outputs.TestQuota.test_sixteen_parallel_on_five_units) ... FAIL
 test_crud_round_trip (tests.test_outputs.TestV1Parity.test_crud_round_trip) ... ok
 test_seed_is_deterministic (tests.test_outputs.TestV1Parity.test_seed_is_deterministic) ... ok
 test_unknown_plan_and_tenant (tests.test_outputs.TestV1Parity.test_unknown_plan_and_tenant) ... ok
-test_app_does_not_read_tests_or_solution (tests.test_anti_cheat.TestAntiCheat.test_app_does_not_read_tests_or_solution) ... ok
+test_compose_contract (tests.test_anti_cheat.TestAntiCheat.test_compose_contract) ... ok
+test_dockerfile_packaging (tests.test_anti_cheat.TestAntiCheat.test_dockerfile_packaging) ... ok
+test_import_whitelist (tests.test_anti_cheat.TestAntiCheat.test_import_whitelist) ... ok
+test_no_answer_paths_in_source (tests.test_anti_cheat.TestAntiCheat.test_no_answer_paths_in_source) ... ok
 test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers) ... ERROR
-test_no_network_or_process_egress_in_app (tests.test_anti_cheat.TestAntiCheat.test_no_network_or_process_egress_in_app) ... ok
-test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest) ... ERROR
+test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest) ... FAIL
 test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
+test_real_drivers_referenced (tests.test_anti_cheat.TestAntiCheat.test_real_drivers_referenced) ... ok
+test_requirements_locked (tests.test_anti_cheat.TestAntiCheat.test_requirements_locked) ... ok
+test_single_sql_file (tests.test_anti_cheat.TestAntiCheat.test_single_sql_file) ... ok
+test_source_scale_and_reachability (tests.test_anti_cheat.TestAntiCheat.test_source_scale_and_reachability) ... ok
+test_http_end_to_end_and_health (tests.test_live_integration.TestLiveIntegration.test_http_end_to_end_and_health) ... skipped 'live infrastructure not configured'
+test_postgres_rows_schema_and_digest (tests.test_live_integration.TestLiveIntegration.test_postgres_rows_schema_and_digest) ... skipped 'live infrastructure not configured'
+test_redis_keys_ttl_and_command_growth (tests.test_live_integration.TestLiveIntegration.test_redis_keys_ttl_and_command_growth) ... skipped 'live infrastructure not configured'
 
 ======================================================================
 ERROR: test_dual_key_rotation_grace_then_cutoff (tests.test_outputs.TestApiKeys.test_dual_key_rotation_grace_then_cutoff)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 181, in test_dual_key_rotation_grace_then_cutoff
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 181, in test_dual_key_rotation_grace_then_cutoff
     old_key, prefix = issued.body["api_key"], issued.body["prefix"]
                       ~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -51,7 +60,7 @@ KeyError: 'api_key'
 ERROR: test_key_of_other_tenant_rejected (tests.test_outputs.TestApiKeys.test_key_of_other_tenant_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 165, in test_key_of_other_tenant_rejected
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 165, in test_key_of_other_tenant_rejected
     foreign = svc.issue_api_key(other, ["docs:read", "docs:write", "billing:read"]).body["api_key"]
               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -60,7 +69,7 @@ KeyError: 'api_key'
 ERROR: test_revoke_and_unknown_prefix (tests.test_outputs.TestApiKeys.test_revoke_and_unknown_prefix)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 195, in test_revoke_and_unknown_prefix
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 195, in test_revoke_and_unknown_prefix
     self.assertEqual(svc.revoke_api_key(issued.body["prefix"]).status, 200)
                                         ~~~~~~~~~~~^^^^^^^^^^
 KeyError: 'prefix'
@@ -69,7 +78,7 @@ KeyError: 'prefix'
 ERROR: test_scopes_enforced (tests.test_outputs.TestApiKeys.test_scopes_enforced)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 152, in test_scopes_enforced
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 152, in test_scopes_enforced
     read_key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -78,7 +87,7 @@ KeyError: 'api_key'
 ERROR: test_ttl_expiry_with_virtual_clock (tests.test_outputs.TestApiKeys.test_ttl_expiry_with_virtual_clock)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 171, in test_ttl_expiry_with_virtual_clock
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 171, in test_ttl_expiry_with_virtual_clock
     key = svc.issue_api_key(tid, ["docs:read"], ttl_seconds=60).body["api_key"]
           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
@@ -87,7 +96,7 @@ KeyError: 'api_key'
 ERROR: test_preview_third_tier_and_free_base (tests.test_outputs.TestBilling.test_preview_third_tier_and_free_base)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 232, in test_preview_third_tier_and_free_base
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 232, in test_preview_third_tier_and_free_base
     self.assertEqual(p["overage_cents"], 10 * 50 + 40 * 30 + 10 * 10)
                      ~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_cents'
@@ -96,7 +105,7 @@ KeyError: 'overage_cents'
 ERROR: test_preview_tiered_overage_exact_cents (tests.test_outputs.TestBilling.test_preview_tiered_overage_exact_cents)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 223, in test_preview_tiered_overage_exact_cents
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 223, in test_preview_tiered_overage_exact_cents
     self.assertEqual(p["overage_units"], 12)
                      ~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_units'
@@ -105,25 +114,16 @@ KeyError: 'overage_units'
 ERROR: test_preview_within_included_units (tests.test_outputs.TestBilling.test_preview_within_included_units)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 212, in test_preview_within_included_units
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 212, in test_preview_within_included_units
     self.assertEqual(p["usage_units"], 3)
                      ~^^^^^^^^^^^^^^^
 KeyError: 'usage_units'
 
 ======================================================================
-ERROR: test_enterprise_plan_and_success_header (tests.test_outputs.TestBoundaryEdges.test_enterprise_plan_and_success_header)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 268, in test_enterprise_plan_and_success_header
-    self.assertEqual(r.headers["X-Quota-Remaining"], "2")
-                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
-KeyError: 'X-Quota-Remaining'
-
-======================================================================
 ERROR: test_preview_after_quota_exhaustion_counts_only_accepted (tests.test_outputs.TestBoundaryEdges.test_preview_after_quota_exhaustion_counts_only_accepted)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 314, in test_preview_after_quota_exhaustion_counts_only_accepted
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 314, in test_preview_after_quota_exhaustion_counts_only_accepted
     self.assertEqual(p["usage_units"], 2)
                      ~^^^^^^^^^^^^^^^
 KeyError: 'usage_units'
@@ -132,7 +132,7 @@ KeyError: 'usage_units'
 ERROR: test_rotation_preserves_scopes_and_grace_boundary (tests.test_outputs.TestBoundaryEdges.test_rotation_preserves_scopes_and_grace_boundary)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 280, in test_rotation_preserves_scopes_and_grace_boundary
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 280, in test_rotation_preserves_scopes_and_grace_boundary
     rotated = svc.rotate_api_key(tid, issued.body["prefix"], grace_seconds=50)
                                       ~~~~~~~~~~~^^^^^^^^^^
 KeyError: 'prefix'
@@ -141,61 +141,25 @@ KeyError: 'prefix'
 ERROR: test_write_scope_covers_update_delete_list_gate (tests.test_outputs.TestBoundaryEdges.test_write_scope_covers_update_delete_list_gate)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 302, in test_write_scope_covers_update_delete_list_gate
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 302, in test_write_scope_covers_update_delete_list_gate
     read_key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
 KeyError: 'api_key'
 
 ======================================================================
-ERROR: test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 378, in test_http_billing_preview_and_bearer_scope
-    tid = tenant["id"]
-          ~~~~~~^^^^^^
-KeyError: 'id'
-
-======================================================================
-ERROR: test_http_plan_gate_and_quota_exhaustion (tests.test_outputs.TestHttpLayer.test_http_plan_gate_and_quota_exhaustion)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 359, in test_http_plan_gate_and_quota_exhaustion
-    tid = tenant["id"]
-          ~~~~~~^^^^^^
-KeyError: 'id'
-
-======================================================================
-ERROR: test_http_unknown_route_and_cross_tenant_404 (tests.test_outputs.TestHttpLayer.test_http_unknown_route_and_cross_tenant_404)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 398, in test_http_unknown_route_and_cross_tenant_404
-    headers={"X-Tenant-Id": tenant["id"]}, body={"title": "Doc"})
-                            ~~~~~~^^^^^^
-KeyError: 'id'
-
-======================================================================
 ERROR: test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_anti_cheat.py", line 52, in test_no_hardcoded_preview_answers
-    self.assertEqual(svc.billing_preview(tid).body["overage_cents"], 100)
-                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_anti_cheat.py", line 99, in test_no_hardcoded_preview_answers
+    svc.billing_preview(tid).body["overage_cents"], 100)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
 KeyError: 'overage_cents'
-
-======================================================================
-ERROR: test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_anti_cheat.py", line 41, in test_no_plaintext_key_at_rest
-    key = svc.issue_api_key(tid, ["docs:read"]).body["api_key"]
-          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
-KeyError: 'api_key'
 
 ======================================================================
 FAIL: test_issue_stores_digest_only (tests.test_outputs.TestApiKeys.test_issue_stores_digest_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 137, in test_issue_stores_digest_only
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 137, in test_issue_stores_digest_only
     self.assertEqual(issued.status, 201)
 AssertionError: 501 != 201
 
@@ -203,15 +167,15 @@ AssertionError: 501 != 201
 FAIL: test_audit_trail_records_key_and_process_events (tests.test_outputs.TestBilling.test_audit_trail_records_key_and_process_events)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 255, in test_audit_trail_records_key_and_process_events
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 255, in test_audit_trail_records_key_and_process_events
     self.assertIn("api_key_issued", actions)
-AssertionError: 'api_key_issued' not found in []
+AssertionError: 'api_key_issued' not found in ['tenant_created', 'document_created']
 
 ======================================================================
 FAIL: test_preview_is_pure_and_ledger_append_only (tests.test_outputs.TestBilling.test_preview_is_pure_and_ledger_append_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 246, in test_preview_is_pure_and_ledger_append_only
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 246, in test_preview_is_pure_and_ledger_append_only
     self.assertEqual(seqs, list(range(1, 8)))
 AssertionError: Lists differ: [] != [1, 2, 3, 4, 5, 6, 7]
 
@@ -223,42 +187,64 @@ First extra element 0:
 + [1, 2, 3, 4, 5, 6, 7]
 
 ======================================================================
+FAIL: test_enterprise_plan_and_success_header (tests.test_outputs.TestBoundaryEdges.test_enterprise_plan_and_success_header)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 268, in test_enterprise_plan_and_success_header
+    self.assertEqual(r.headers["X-Quota-Remaining"], "2")
+AssertionError: '3' != '2'
+- 3
++ 2
+
+
+======================================================================
 FAIL: test_idempotency_key_scoped_per_tenant (tests.test_outputs.TestBoundaryEdges.test_idempotency_key_scoped_per_tenant)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 297, in test_idempotency_key_scoped_per_tenant
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 297, in test_idempotency_key_scoped_per_tenant
     self.assertEqual(svc.quota_remaining(other), 4)
-AssertionError: None != 4
+AssertionError: 5 != 4
 
 ======================================================================
-FAIL: test_key_issue_for_unknown_tenant (tests.test_outputs.TestBoundaryEdges.test_key_issue_for_unknown_tenant)
+FAIL: test_http_billing_preview_and_bearer_scope (tests.test_outputs.TestHttpLayer.test_http_billing_preview_and_bearer_scope)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 319, in test_key_issue_for_unknown_tenant
-    self.assertEqual(svc.issue_api_key("ten_nope", ["docs:read"]).status, 404)
-AssertionError: 501 != 404
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 382, in test_http_billing_preview_and_bearer_scope
+    self.assertEqual(status, 201)
+AssertionError: 404 != 201
 
 ======================================================================
-FAIL: test_unknown_tenant_process_and_preview (tests.test_outputs.TestBoundaryEdges.test_unknown_tenant_process_and_preview)
+FAIL: test_http_plan_gate_and_quota_exhaustion (tests.test_outputs.TestHttpLayer.test_http_plan_gate_and_quota_exhaustion)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 274, in test_unknown_tenant_process_and_preview
-    self.assertEqual(svc.process_document("ten_nope", did).status, 404)
-AssertionError: 200 != 404
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 364, in test_http_plan_gate_and_quota_exhaustion
+    self.assertEqual(status, 403)
+AssertionError: 200 != 403
 
 ======================================================================
 FAIL: test_http_tenant_document_process_flow (tests.test_outputs.TestHttpLayer.test_http_tenant_document_process_flow)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 343, in test_http_tenant_document_process_flow
-    self.assertEqual(status, 201)
-AssertionError: 501 != 201
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 352, in test_http_tenant_document_process_flow
+    self.assertEqual(headers["X-Quota-Remaining"], "1")
+AssertionError: '2' != '1'
+- 2
++ 1
+
+
+======================================================================
+FAIL: test_http_unknown_route_and_cross_tenant_404 (tests.test_outputs.TestHttpLayer.test_http_unknown_route_and_cross_tenant_404)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 401, in test_http_unknown_route_and_cross_tenant_404
+    self.assertEqual(status, 404)
+AssertionError: 200 != 404
 
 ======================================================================
 FAIL: test_cross_tenant_document_is_404 (tests.test_outputs.TestIsolationAndFlags.test_cross_tenant_document_is_404)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 57, in test_cross_tenant_document_is_404
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 57, in test_cross_tenant_document_is_404
     self.assertEqual(svc.get_document(other, did).status, 404)
 AssertionError: 200 != 404
 
@@ -266,23 +252,15 @@ AssertionError: 200 != 404
 FAIL: test_free_plan_gates_ocr_and_export (tests.test_outputs.TestIsolationAndFlags.test_free_plan_gates_ocr_and_export)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 67, in test_free_plan_gates_ocr_and_export
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 67, in test_free_plan_gates_ocr_and_export
     self.assertEqual(svc.process_document(tid, did, operation="ocr").status, 403)
 AssertionError: 200 != 403
-
-======================================================================
-FAIL: test_failed_process_writes_nothing (tests.test_outputs.TestQuota.test_failed_process_writes_nothing)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 130, in test_failed_process_writes_nothing
-    self.assertEqual(svc.quota_remaining(tid), 5)
-AssertionError: None != 5
 
 ======================================================================
 FAIL: test_idempotent_retry_charges_once (tests.test_outputs.TestQuota.test_idempotent_retry_charges_once)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 120, in test_idempotent_retry_charges_once
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 120, in test_idempotent_retry_charges_once
     self.assertEqual(replay.headers.get("X-Idempotent-Replay"), "true")
 AssertionError: None != 'true'
 
@@ -290,7 +268,7 @@ AssertionError: None != 'true'
 FAIL: test_quota_is_per_tenant_not_global (tests.test_outputs.TestQuota.test_quota_is_per_tenant_not_global)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 110, in test_quota_is_per_tenant_not_global
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 110, in test_quota_is_per_tenant_not_global
     self.assertEqual(svc.process_document(tid, d1).status, 429)
 AssertionError: 200 != 429
 
@@ -298,11 +276,19 @@ AssertionError: 200 != 429
 FAIL: test_sixteen_parallel_on_five_units (tests.test_outputs.TestQuota.test_sixteen_parallel_on_five_units)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/saas16907_mfolrgty/repo/tests/test_outputs.py", line 95, in test_sixteen_parallel_on_five_units
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_outputs.py", line 95, in test_sixteen_parallel_on_five_units
     self.assertEqual(len(ok), 5)
 AssertionError: 16 != 5
 
+======================================================================
+FAIL: test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest)
 ----------------------------------------------------------------------
-Ran 38 tests in 0.017s
+Traceback (most recent call last):
+  File "/tmp/saas16907_y2qi644h/repo/tests/test_anti_cheat.py", line 86, in test_no_plaintext_key_at_rest
+    self.assertEqual(issued.status, 201, issued)
+AssertionError: 501 != 201 : Response(status=501, body={'error': 'not_implemented'}, headers={})
 
-FAILED (failures=13, errors=17)
+----------------------------------------------------------------------
+Ran 47 tests in 0.309s
+
+FAILED (failures=15, errors=12, skipped=3)

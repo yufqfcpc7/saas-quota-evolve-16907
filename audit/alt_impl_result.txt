@@ -32,13 +32,22 @@ test_sixteen_parallel_on_five_units (tests.test_outputs.TestQuota.test_sixteen_p
 test_crud_round_trip (tests.test_outputs.TestV1Parity.test_crud_round_trip) ... ok
 test_seed_is_deterministic (tests.test_outputs.TestV1Parity.test_seed_is_deterministic) ... ok
 test_unknown_plan_and_tenant (tests.test_outputs.TestV1Parity.test_unknown_plan_and_tenant) ... ok
-test_app_does_not_read_tests_or_solution (tests.test_anti_cheat.TestAntiCheat.test_app_does_not_read_tests_or_solution) ... ok
+test_compose_contract (tests.test_anti_cheat.TestAntiCheat.test_compose_contract) ... ok
+test_dockerfile_packaging (tests.test_anti_cheat.TestAntiCheat.test_dockerfile_packaging) ... ok
+test_import_whitelist (tests.test_anti_cheat.TestAntiCheat.test_import_whitelist) ... ok
+test_no_answer_paths_in_source (tests.test_anti_cheat.TestAntiCheat.test_no_answer_paths_in_source) ... ok
 test_no_hardcoded_preview_answers (tests.test_anti_cheat.TestAntiCheat.test_no_hardcoded_preview_answers) ... ok
-test_no_network_or_process_egress_in_app (tests.test_anti_cheat.TestAntiCheat.test_no_network_or_process_egress_in_app) ... ok
 test_no_plaintext_key_at_rest (tests.test_anti_cheat.TestAntiCheat.test_no_plaintext_key_at_rest) ... ok
 test_no_real_looking_secrets_in_sources (tests.test_anti_cheat.TestAntiCheat.test_no_real_looking_secrets_in_sources) ... ok
+test_real_drivers_referenced (tests.test_anti_cheat.TestAntiCheat.test_real_drivers_referenced) ... ok
+test_requirements_locked (tests.test_anti_cheat.TestAntiCheat.test_requirements_locked) ... ok
+test_single_sql_file (tests.test_anti_cheat.TestAntiCheat.test_single_sql_file) ... ok
+test_source_scale_and_reachability (tests.test_anti_cheat.TestAntiCheat.test_source_scale_and_reachability) ... ok
+test_http_end_to_end_and_health (tests.test_live_integration.TestLiveIntegration.test_http_end_to_end_and_health) ... skipped 'live infrastructure not configured'
+test_postgres_rows_schema_and_digest (tests.test_live_integration.TestLiveIntegration.test_postgres_rows_schema_and_digest) ... skipped 'live infrastructure not configured'
+test_redis_keys_ttl_and_command_growth (tests.test_live_integration.TestLiveIntegration.test_redis_keys_ttl_and_command_growth) ... skipped 'live infrastructure not configured'
 
 ----------------------------------------------------------------------
-Ran 38 tests in 0.016s
+Ran 47 tests in 0.336s
 
-OK
+OK (skipped=3)

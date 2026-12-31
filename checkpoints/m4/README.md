@@ -1,5 +1,5 @@
-# Checkpoint m4: Ledger and preview
+# Checkpoint m4: Append only ledger and cent exact preview
 
-Append-only usage events, tiered integer-cent overage preview, audit trail with monotonic sequence.
+Capability: metered usage, tiered overage, audit trail, HTTP layer.
 
-Replay: python3 audit/verify_milestones.py probes this capability behaviorally (in isolation against the committed baseline, later milestones against the reference patch in a throwaway copy).
+Run checkpoints/m4/verify.sh from the repository root. The script sets PYTHONDONTWRITEBYTECODE, runs python3 -B, redirects output to a temporary file, checks the exit code explicitly, and runs the compliance scan with a temporary output directory so the audited tree stays clean.

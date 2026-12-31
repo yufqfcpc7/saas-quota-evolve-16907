@@ -31,14 +31,19 @@ def apply_patch(repo, patch_rel):
     return proc
 
 
-def run_tests(repo, modules=("tests.test_outputs", "tests.test_anti_cheat")):
+def run_tests(repo, modules=("tests.test_outputs", "tests.test_anti_cheat",
+                       "tests.test_live_integration")):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    proc = subprocess.run([sys.executable, "-m", "unittest", "-v"] + list(modules),
+    for name in ("PGHOST", "REDIS_HOST", "REQUIRE_LIVE_INFRA",
+                 "API_BASE_URL"):
+        env.pop(name, None)
+    proc = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v"] + list(modules),
                           cwd=repo, capture_output=True, text=True, env=env)
     return proc
 
 
-def run_case(patch_rel=None, transform=None, modules=("tests.test_outputs", "tests.test_anti_cheat")):
+def run_case(patch_rel=None, transform=None, modules=("tests.test_outputs", "tests.test_anti_cheat",
+                       "tests.test_live_integration")):
     tmp, repo = fresh_copy()
     try:
         if patch_rel:

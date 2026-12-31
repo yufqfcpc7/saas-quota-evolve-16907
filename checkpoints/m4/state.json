@@ -1,7 +1,8 @@
 {
-  "capability": "Append-only usage events, tiered integer-cent overage preview, audit trail with monotonic sequence.",
+  "capability": "metered usage, tiered overage, audit trail, HTTP layer",
+  "checkpoint": "checkpoints/m4",
   "milestone": "m4",
   "replay": "audit/verify_milestones.py",
   "seed": 416907,
-  "title": "Ledger and preview"
+  "title": "Append only ledger and cent exact preview"
 }

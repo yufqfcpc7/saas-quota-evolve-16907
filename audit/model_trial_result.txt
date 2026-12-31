@@ -1,2 +1,0 @@
-exit_code=0
-model_trial_ok steps=3

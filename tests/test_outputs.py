@@ -8,7 +8,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "environment"))
-sys.path.insert(0, os.path.join(ROOT, "environment", "fixtures"))
+sys.path.insert(0, os.path.join(ROOT, "fixtures"))
 
 from app.service import Service
 from app.tenants import VirtualClock

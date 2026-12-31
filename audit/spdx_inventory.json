@@ -1,26 +1,49 @@
 {
-  "container_images": [
+  "copyleft_present": false,
+  "direct_dependencies": [
     {
-      "license": "PSF-2.0",
-      "name": "python:3.12-slim"
+      "license": "BSD-3-Clause",
+      "name": "pg8000",
+      "version": "1.31.2"
     },
     {
-      "license": "PostgreSQL",
-      "name": "postgres:16-alpine",
-      "note": "optional compose profile; app runs without it"
+      "license": "MIT",
+      "name": "redis",
+      "version": "5.2.1"
     }
   ],
-  "copyleft_dependencies": [],
+  "images": [
+    "python:3.12-slim",
+    "postgres:16.4-alpine",
+    "redis:7.2.4-alpine"
+  ],
   "own_code": {
     "license": "MIT",
+    "name": "saas-quota-evolve-16907",
     "origin": "original work for this task"
   },
   "runtime": [
     {
       "license": "PSF-2.0",
-      "name": "Python standard library",
-      "note": "only runtime dependency; zero third-party packages"
+      "name": "Python standard library"
     }
   ],
-  "third_party_python_packages": []
+  "transitive_dependencies": [
+    {
+      "license": "BSD-3-Clause",
+      "name": "scramp",
+      "version": "1.4.5"
+    },
+    {
+      "license": "MIT",
+      "name": "asn1crypto",
+      "version": "1.5.1"
+    },
+    {
+      "license": "Apache-2.0",
+      "name": "async-timeout",
+      "version": "4.0.3"
+    }
+  ],
+  "version": "3.0.0"
 }

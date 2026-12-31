@@ -1,0 +1,11 @@
+{
+  "capability": "metered usage, tiered overage, audit trail, HTTP layer",
+  "checkpoint": "checkpoints/m4",
+  "milestone": "m4",
+  "test_classes": [
+    "tests.test_outputs.TestBilling",
+    "tests.test_outputs.TestBoundaryEdges",
+    "tests.test_outputs.TestHttpLayer"
+  ],
+  "title": "Append only ledger and cent exact preview"
+}

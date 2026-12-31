@@ -1,27 +1,32 @@
 name: saas-quota-evolve-16907
-version: "1.0"
-description: Cross-module evolution of a multi-tenant B2B document SaaS.
+version: "3.0.0"
+description: Cross module evolution of a multi tenant B2B document SaaS.
 category: B4
 difficulty: hard
 seed: 416907
 entrypoint: environment/app/service.py
+workspace: environment/app
 solver: solution/solve.sh
 verifier: tests/test_outputs.py
+stack:
+  language: Python 3.12
+  database: PostgreSQL 16.4 with pg8000 1.31.2
+  cache: Redis 7.2.4 with redis-py 5.2.1
+  http: ThreadingHTTPServer
 resources:
   cpus: 2
   memory_mb: 1536
-  network: none
 timeouts:
-  verifier_seconds: 120
-  mutation_seconds: 120
+  verifier_seconds: 180
+  mutation_seconds: 180
 author: original work, synthetic data only
 tags: [multi-tenant, quotas, api-keys, billing-ledger, concurrency, idempotency]
-modules: [tenants, auth, documents, billing, audit]
+modules: [tenants, auth, documents, billing, audit, quota, persistence, cache, http_api, http_service]
 milestones: [m1, m2, m3, m4]
 verifier:
-  command: python3 -m unittest tests.test_outputs tests.test_anti_cheat
+  command: python3 -B -m unittest discover -s tests -v
   behavior_only: true
-  network: none
+  live_integration: tests/test_live_integration.py
 solver_isolation:
   mounted: [environment]
   unmounted: [tests, solution, checkpoints, audit, milestones]
